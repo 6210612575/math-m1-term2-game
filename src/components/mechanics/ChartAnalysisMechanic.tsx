@@ -57,6 +57,28 @@ function describePieSlice(
   ].join(' ');
 }
 
+function computeNiceAxis(minVal: number, maxVal: number, steps = 4) {
+  const yMin = Math.floor(minVal);
+  const targetMax = Math.ceil(maxVal);
+  const span = Math.max(steps, targetMax - yMin);
+  const rawStep = Math.max(1, Math.ceil(span / steps));
+
+  let step = rawStep;
+  if (rawStep > 5) {
+    const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+    const normalized = rawStep / magnitude;
+    let niceNormalized = 10;
+    if (normalized <= 1) niceNormalized = 1;
+    else if (normalized <= 2) niceNormalized = 2;
+    else if (normalized <= 2.5) niceNormalized = 2.5;
+    else if (normalized <= 5) niceNormalized = 5;
+    step = Math.ceil(niceNormalized * magnitude);
+  }
+
+  const yMax = yMin + step * steps;
+  return { yMin, yMax, step, ySpan: yMax - yMin };
+}
+
 export const ChartAnalysisMechanic: React.FC<ChartAnalysisMechanicProps> = ({
   question,
   disabled,
@@ -282,9 +304,13 @@ const BarChartSvg: React.FC<SubChartProps> = ({
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
-  const maxVal = Math.max(1, ...points.map((p) => p.value));
-  const yMax = Math.ceil((maxVal * 1.15) / 5) * 5 || maxVal;
   const gridSteps = 4;
+  const maxVal = Math.max(1, ...points.map((p) => p.value));
+  const { yMax, step } = computeNiceAxis(
+    0,
+    Math.ceil(maxVal * 1.15),
+    gridSteps
+  );
 
   const slotW = plotW / Math.max(1, points.length);
   const barW = Math.min(48, slotW * 0.6);
@@ -297,7 +323,7 @@ const BarChartSvg: React.FC<SubChartProps> = ({
       aria-label="แผนภูมิแท่ง"
     >
       {Array.from({ length: gridSteps + 1 }, (_, i) => {
-        const val = Math.round((yMax / gridSteps) * i);
+        const val = step * i;
         const y = padTop + plotH - (i / gridSteps) * plotH;
         return (
           <g key={`y-${i}`}>
@@ -324,7 +350,7 @@ const BarChartSvg: React.FC<SubChartProps> = ({
 
       {points.map((pt, idx) => {
         const x = padLeft + slotW * idx + (slotW - barW) / 2;
-        const barH = (pt.value / yMax) * plotH;
+        const barH = (Math.max(0, pt.value) / yMax) * plotH;
         const y = padTop + plotH - barH;
         const color = pt.color ?? DEFAULT_COLORS[idx % DEFAULT_COLORS.length];
         const isHovered = hoveredIndex === idx;
@@ -332,8 +358,12 @@ const BarChartSvg: React.FC<SubChartProps> = ({
         return (
           <g
             key={`bar-${pt.label}-${idx}`}
-            onMouseEnter={() => onHover(idx)}
-            onMouseLeave={() => onHover(null)}
+            onPointerEnter={(e) => {
+              if (e.pointerType !== 'touch') onHover(idx);
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType !== 'touch') onHover(null);
+            }}
             onClick={() => onHover(isHovered ? null : idx)}
             className="cursor-pointer"
           >
@@ -404,13 +434,38 @@ const LineChartSvg: React.FC<SubChartProps> = ({
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
+  if (points.length === 0) {
+    return (
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="w-full select-none"
+        role="img"
+        aria-label="แผนภูมิเส้น"
+      >
+        <text
+          x={width / 2}
+          y={height / 2}
+          textAnchor="middle"
+          fill="#94a3b8"
+          fontSize="12"
+        >
+          ไม่มีข้อมูลแผนภูมิ
+        </text>
+      </svg>
+    );
+  }
+
   const values = points.map((p) => p.value);
   const minVal = Math.min(...values);
   const maxVal = Math.max(...values);
-  const yMin = minVal > 0 ? Math.max(0, Math.floor(minVal * 0.8)) : minVal;
-  const yMax = maxVal === yMin ? yMin + 10 : Math.ceil(maxVal * 1.1);
-  const ySpan = Math.max(1, yMax - yMin);
+  const rawMin =
+    minVal > 0 ? Math.max(0, Math.floor(minVal * 0.8)) : Math.floor(minVal);
+  const rawMax =
+    maxVal > 0
+      ? Math.ceil(maxVal * 1.1)
+      : Math.ceil(maxVal + Math.max(1, (maxVal - rawMin) * 0.1));
   const gridSteps = 4;
+  const { yMin, step, ySpan } = computeNiceAxis(rawMin, rawMax, gridSteps);
 
   const coords = points.map((pt, idx) => {
     const x =
@@ -431,7 +486,7 @@ const LineChartSvg: React.FC<SubChartProps> = ({
       aria-label="แผนภูมิเส้น"
     >
       {Array.from({ length: gridSteps + 1 }, (_, i) => {
-        const val = Math.round(yMin + (ySpan / gridSteps) * i);
+        const val = yMin + step * i;
         const y = padTop + plotH - (i / gridSteps) * plotH;
         return (
           <g key={`ly-${i}`}>
@@ -472,8 +527,12 @@ const LineChartSvg: React.FC<SubChartProps> = ({
         return (
           <g
             key={`lpt-${pt.label}-${idx}`}
-            onMouseEnter={() => onHover(idx)}
-            onMouseLeave={() => onHover(null)}
+            onPointerEnter={(e) => {
+              if (e.pointerType !== 'touch') onHover(idx);
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType !== 'touch') onHover(null);
+            }}
             onClick={() => onHover(isHovered ? null : idx)}
             className="cursor-pointer"
           >
@@ -562,8 +621,12 @@ const PieChartSvg: React.FC<SubChartProps> = ({
         return (
           <g
             key={`pie-${pt.label}-${idx}`}
-            onMouseEnter={() => onHover(idx)}
-            onMouseLeave={() => onHover(null)}
+            onPointerEnter={(e) => {
+              if (e.pointerType !== 'touch') onHover(idx);
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType !== 'touch') onHover(null);
+            }}
             onClick={() => onHover(isHovered ? null : idx)}
             className="cursor-pointer"
           >
