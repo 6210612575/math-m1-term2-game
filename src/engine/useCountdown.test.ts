@@ -67,4 +67,24 @@ describe('useCountdown', () => {
     expect(result.current.isRunning).toBe(false);
     expect(onExpire).not.toHaveBeenCalled();
   });
+
+  it('tracks active totalSeconds for progressPct across reset with a different duration', () => {
+    const { result } = renderHook(() => useCountdown(10));
+    expect(result.current.progressPct).toBe(100);
+
+    act(() => {
+      result.current.reset(20);
+    });
+    expect(result.current.timeLeft).toBe(20);
+    expect(result.current.progressPct).toBe(100);
+
+    act(() => {
+      result.current.start();
+    });
+    act(() => {
+      vi.advanceTimersByTime(10000);
+    });
+    expect(result.current.timeLeft).toBe(10);
+    expect(result.current.progressPct).toBe(50);
+  });
 });
