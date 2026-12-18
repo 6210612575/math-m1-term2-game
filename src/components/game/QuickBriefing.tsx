@@ -1,0 +1,117 @@
+import React from 'react';
+import { ArrowLeft, BookOpen, Clock, Lightbulb, Play, Sparkles, Swords } from 'lucide-react';
+import type { BriefingCard } from '../../types/game';
+
+export interface QuickBriefingProps {
+  stageTitle: string;
+  isBoss: boolean;
+  bossName?: string;
+  timeLimitSec: number;
+  briefing: BriefingCard;
+  onStart: () => void;
+  onBack: () => void;
+}
+
+export const QuickBriefing: React.FC<QuickBriefingProps> = ({
+  stageTitle,
+  isBoss,
+  bossName,
+  timeLimitSec,
+  briefing,
+  onStart,
+  onBack,
+}) => {
+  return (
+    <div className="mx-auto w-full max-w-2xl space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          กลับหน้าบทเรียน
+        </button>
+
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1.5 text-sm font-semibold text-amber-300">
+          <Clock className="h-4 w-4" aria-hidden="true" />
+          <span>เวลาจำกัด {timeLimitSec} วินาที</span>
+        </div>
+      </div>
+
+      <section className="rounded-3xl border border-slate-800 bg-slate-900/95 p-5 shadow-2xl sm:p-7">
+        <div className="mb-5 space-y-2 border-b border-slate-800 pb-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 px-3 py-1 text-xs font-semibold text-sky-300 ring-1 ring-sky-500/30">
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              ทบทวนก่อนลุย
+            </span>
+            {isBoss && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/20 px-3 py-1 text-xs font-semibold text-rose-300 ring-1 ring-rose-500/40">
+                <Swords className="h-3.5 w-3.5" aria-hidden="true" />
+                ด่านบอส{bossName ? `: ${bossName}` : ''}
+              </span>
+            )}
+          </div>
+
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">{stageTitle}</h1>
+          <p className="text-base font-medium text-sky-300">{briefing.title}</p>
+        </div>
+
+        <div className="space-y-5">
+          {briefing.formula && (
+            <div className="rounded-2xl border border-indigo-500/30 bg-indigo-950/50 p-4">
+              <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-indigo-300">
+                <Sparkles className="h-4 w-4 text-indigo-400" aria-hidden="true" />
+                สูตร / หลักการสำคัญ
+              </div>
+              <p className="text-center text-lg font-bold text-white sm:text-xl">
+                {briefing.formula}
+              </p>
+            </div>
+          )}
+
+          <div className="space-y-2.5">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
+              สรุปประเด็นสำคัญ
+            </h2>
+            <ul className="space-y-2.5">
+              {briefing.points.map((point, index) => (
+                <li
+                  key={index}
+                  className="flex items-start gap-3 rounded-xl border border-slate-800/80 bg-slate-950/60 px-3.5 py-2.5 text-sm leading-relaxed text-slate-200 sm:text-base"
+                >
+                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-500/20 text-xs font-bold text-sky-300">
+                    {index + 1}
+                  </span>
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/30 p-4">
+            <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-emerald-300">
+              <Lightbulb className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+              ตัวอย่างประกอบ
+            </div>
+            <p className="text-sm leading-relaxed text-emerald-100 sm:text-base">
+              {briefing.example}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-7">
+          <button
+            type="button"
+            onClick={onStart}
+            className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 px-6 py-4 text-lg font-bold text-slate-950 shadow-lg shadow-sky-500/20 transition hover:brightness-110 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-sky-300"
+          >
+            <Play className="h-5 w-5 fill-current" aria-hidden="true" />
+            พร้อมลุย! (เริ่มจับเวลา)
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+};
