@@ -199,6 +199,7 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
       case 'choice':
         return (
           <ChoiceMechanic
+            key={question.id}
             question={question}
             disabled={isDisabled}
             onAnswer={handleAnswer}
@@ -207,6 +208,7 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
       case 'numeric':
         return (
           <NumericInputMechanic
+            key={question.id}
             question={question}
             disabled={isDisabled}
             onAnswer={handleAnswer}
@@ -215,6 +217,7 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
       case 'balance-scale':
         return (
           <BalanceScaleMechanic
+            key={question.id}
             question={question}
             disabled={isDisabled}
             onAnswer={handleAnswer}
@@ -223,6 +226,7 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
       case 'coordinate-grid':
         return (
           <CoordinateGridMechanic
+            key={question.id}
             question={question}
             disabled={isDisabled}
             onAnswer={handleAnswer}
@@ -231,6 +235,7 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
       case 'chart-analysis':
         return (
           <ChartAnalysisMechanic
+            key={question.id}
             question={question}
             disabled={isDisabled}
             onAnswer={handleAnswer}
@@ -318,6 +323,9 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
       {/* Active Question & Mechanic */}
       {currentQuestion && (
         <main className="rounded-3xl border border-slate-800 bg-slate-900/95 p-5 shadow-2xl sm:p-7">
+          <h2 className="mb-5 text-lg font-semibold leading-relaxed text-white sm:text-xl">
+            {currentQuestion.prompt}
+          </h2>
           {renderMechanic(currentQuestion)}
 
           {feedback && (
