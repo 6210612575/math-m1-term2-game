@@ -1,0 +1,356 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, CheckCircle2, Flame, XCircle } from 'lucide-react';
+import type { PlayerProgress, Question, StageConfig } from '../../types/game';
+import { useCountdown } from '../../engine/useCountdown';
+import {
+  calculateScore,
+  calculateStars,
+  type ScoreBreakdown,
+} from '../../engine/scoring';
+import { saveStageResult } from '../../engine/storage';
+import { TimerBar } from './TimerBar';
+import { BossHpBar } from './BossHpBar';
+import { QuickBriefing } from './QuickBriefing';
+import { StageResult } from './StageResult';
+import { ChoiceMechanic } from '../mechanics/ChoiceMechanic';
+import { NumericInputMechanic } from '../mechanics/NumericInputMechanic';
+import { BalanceScaleMechanic } from '../mechanics/BalanceScaleMechanic';
+import { CoordinateGridMechanic } from '../mechanics/CoordinateGridMechanic';
+import { ChartAnalysisMechanic } from '../mechanics/ChartAnalysisMechanic';
+
+export interface StageRunnerProps {
+  stage: StageConfig;
+  chapterTitle: string;
+  onExit: () => void;
+  onProgressUpdated: (p: PlayerProgress) => void;
+}
+
+type Phase = 'briefing' | 'playing' | 'result';
+
+interface FeedbackState {
+  isCorrect: boolean;
+  explanation: string;
+}
+
+interface FinalResultState {
+  stars: 0 | 1 | 2 | 3;
+  score: ScoreBreakdown;
+  correctCount: number;
+  timedOut: boolean;
+}
+
+export const StageRunner: React.FC<StageRunnerProps> = ({
+  stage,
+  chapterTitle,
+  onExit,
+  onProgressUpdated,
+}) => {
+  const [phase, setPhase] = useState<Phase>('briefing');
+  const [questionIndex, setQuestionIndex] = useState(0);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [combo, setCombo] = useState(0);
+  const [maxCombo, setMaxCombo] = useState(0);
+  const [feedback, setFeedback] = useState<FeedbackState | null>(null);
+  const [finalResult, setFinalResult] = useState<FinalResultState | null>(null);
+
+  const timeoutRef = useRef<number | null>(null);
+  const finishedRef = useRef(false);
+
+  const clearPendingTimeout = () => {
+    if (timeoutRef.current !== null) {
+      window.clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      clearPendingTimeout();
+    };
+  }, []);
+
+  const finishStage = (
+    finalCorrect: number,
+    finalMaxCombo: number,
+    isTimedOut: boolean,
+    remainingSec: number
+  ) => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    clearPendingTimeout();
+
+    const totalQuestions = stage.questions.length;
+    const stars = calculateStars(finalCorrect, totalQuestions, isTimedOut);
+    const safeRemaining = isTimedOut ? 0 : Math.max(0, remainingSec);
+    const score = calculateScore({
+      correctCount: finalCorrect,
+      totalQuestions,
+      maxCombo: finalMaxCombo,
+      timeRemainingSec: safeRemaining,
+      timedOut: isTimedOut,
+    });
+
+    const updatedProgress = saveStageResult(stage.id, {
+      stars,
+      bestScore: score.totalScore,
+      bestTimeRemainingSec: safeRemaining,
+      completed: stars >= 1,
+    });
+    onProgressUpdated(updatedProgress);
+
+    setFinalResult({
+      stars,
+      score,
+      correctCount: finalCorrect,
+      timedOut: isTimedOut,
+    });
+    setPhase('result');
+  };
+
+  const handleTimeout = () => {
+    pause();
+    finishStage(correctCount, maxCombo, true, 0);
+  };
+
+  const { timeLeft, start, pause, reset } = useCountdown(
+    stage.timeLimitSec,
+    handleTimeout
+  );
+
+  const resetRunState = () => {
+    clearPendingTimeout();
+    finishedRef.current = false;
+    setQuestionIndex(0);
+    setCorrectCount(0);
+    setCombo(0);
+    setMaxCombo(0);
+    setFeedback(null);
+    setFinalResult(null);
+    reset(stage.timeLimitSec);
+  };
+
+  const handleStart = () => {
+    resetRunState();
+    setPhase('playing');
+    start();
+  };
+
+  const handleRetry = () => {
+    resetRunState();
+    setPhase('playing');
+    start();
+  };
+
+  const handleReviewBriefing = () => {
+    resetRunState();
+    setPhase('briefing');
+  };
+
+  const handleExitMidStage = () => {
+    if (
+      !window.confirm(
+        'ต้องการออกจากด่านนี้หรือไม่? ความคืบหน้าในรอบนี้จะไม่ถูกบันทึก'
+      )
+    ) {
+      return;
+    }
+    clearPendingTimeout();
+    pause();
+    onExit();
+  };
+
+  const currentQuestion: Question | undefined = stage.questions[questionIndex];
+
+  const handleAnswer = (isCorrect: boolean) => {
+    if (feedback !== null || finishedRef.current || !currentQuestion) return;
+
+    pause();
+
+    const nextCorrect = isCorrect ? correctCount + 1 : correctCount;
+    const nextCombo = isCorrect ? combo + 1 : 0;
+    const nextMaxCombo = Math.max(maxCombo, nextCombo);
+
+    setCorrectCount(nextCorrect);
+    setCombo(nextCombo);
+    setMaxCombo(nextMaxCombo);
+    setFeedback({
+      isCorrect,
+      explanation: currentQuestion.explanation,
+    });
+
+    const capturedTimeLeft = timeLeft;
+
+    timeoutRef.current = window.setTimeout(() => {
+      timeoutRef.current = null;
+      setFeedback(null);
+
+      if (questionIndex + 1 >= stage.questions.length) {
+        finishStage(nextCorrect, nextMaxCombo, false, capturedTimeLeft);
+      } else {
+        setQuestionIndex((prev) => prev + 1);
+        start();
+      }
+    }, 1100);
+  };
+
+  const renderMechanic = (question: Question) => {
+    const isDisabled = feedback !== null;
+    switch (question.mechanic) {
+      case 'choice':
+        return (
+          <ChoiceMechanic
+            question={question}
+            disabled={isDisabled}
+            onAnswer={handleAnswer}
+          />
+        );
+      case 'numeric':
+        return (
+          <NumericInputMechanic
+            question={question}
+            disabled={isDisabled}
+            onAnswer={handleAnswer}
+          />
+        );
+      case 'balance-scale':
+        return (
+          <BalanceScaleMechanic
+            question={question}
+            disabled={isDisabled}
+            onAnswer={handleAnswer}
+          />
+        );
+      case 'coordinate-grid':
+        return (
+          <CoordinateGridMechanic
+            question={question}
+            disabled={isDisabled}
+            onAnswer={handleAnswer}
+          />
+        );
+      case 'chart-analysis':
+        return (
+          <ChartAnalysisMechanic
+            question={question}
+            disabled={isDisabled}
+            onAnswer={handleAnswer}
+          />
+        );
+    }
+  };
+
+  if (phase === 'briefing') {
+    return (
+      <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:py-8">
+        <p className="mb-3 text-center text-xs font-semibold uppercase tracking-wider text-slate-400">
+          {chapterTitle}
+        </p>
+        <QuickBriefing
+          stageTitle={`ด่านที่ ${stage.stageNumber}: ${stage.title}`}
+          isBoss={stage.isBoss}
+          bossName={stage.bossName}
+          timeLimitSec={stage.timeLimitSec}
+          briefing={stage.briefing}
+          onStart={handleStart}
+          onBack={onExit}
+        />
+      </div>
+    );
+  }
+
+  if (phase === 'result' && finalResult) {
+    return (
+      <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:py-8">
+        <StageResult
+          stage={stage}
+          stars={finalResult.stars}
+          score={finalResult.score}
+          correctCount={finalResult.correctCount}
+          totalQuestions={stage.questions.length}
+          timedOut={finalResult.timedOut}
+          onRetry={handleRetry}
+          onReviewBriefing={handleReviewBriefing}
+          onBackToChapter={onExit}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6 sm:py-8">
+      {/* Top HUD */}
+      <header className="space-y-3 rounded-3xl border border-slate-800 bg-slate-900/90 p-4 shadow-xl sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={handleExitMidStage}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            ออกจากด่าน
+          </button>
+
+          <div className="flex items-center gap-2">
+            {combo >= 2 && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-300">
+                <Flame className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
+                Combo x{combo}
+              </span>
+            )}
+            <span className="rounded-full border border-sky-500/30 bg-sky-500/15 px-3.5 py-1 text-sm font-bold text-sky-300 tabular-nums">
+              ข้อ {Math.min(questionIndex + 1, stage.questions.length)} /{' '}
+              {stage.questions.length}
+            </span>
+          </div>
+        </div>
+
+        <TimerBar timeLeft={timeLeft} totalTime={stage.timeLimitSec} />
+
+        {stage.isBoss && (
+          <BossHpBar
+            bossName={stage.bossName ?? stage.title}
+            currentHp={Math.max(0, stage.questions.length - correctCount)}
+            maxHp={stage.questions.length}
+          />
+        )}
+      </header>
+
+      {/* Active Question & Mechanic */}
+      {currentQuestion && (
+        <main className="rounded-3xl border border-slate-800 bg-slate-900/95 p-5 shadow-2xl sm:p-7">
+          {renderMechanic(currentQuestion)}
+
+          {feedback && (
+            <div
+              role="status"
+              aria-live="polite"
+              className={`mt-5 flex items-start gap-3 rounded-2xl border p-4 ${
+                feedback.isCorrect
+                  ? 'border-emerald-500/50 bg-emerald-950/60 text-emerald-100'
+                  : 'border-rose-500/50 bg-rose-950/60 text-rose-100'
+              }`}
+            >
+              {feedback.isCorrect ? (
+                <CheckCircle2
+                  className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400"
+                  aria-hidden="true"
+                />
+              ) : (
+                <XCircle
+                  className="mt-0.5 h-5 w-5 shrink-0 text-rose-400"
+                  aria-hidden="true"
+                />
+              )}
+              <div className="space-y-0.5 text-sm sm:text-base">
+                <p className="font-bold">
+                  {feedback.isCorrect ? 'ถูกต้อง! ยอดเยี่ยม' : 'ยังไม่ถูก ลองดูเฉลยกัน'}
+                </p>
+                <p className="text-slate-200/90">{feedback.explanation}</p>
+              </div>
+            </div>
+          )}
+        </main>
+      )}
+    </div>
+  );
+};
