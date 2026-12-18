@@ -6,6 +6,7 @@ import {
   evaluateNumericAnswer,
   evaluateBalanceScale,
   evaluateCoordinateAnswer,
+  evaluateLineCollinearity,
 } from './scoring';
 import type { PlayerProgress, StageConfig } from '../types/game';
 
@@ -36,6 +37,20 @@ describe('scoring engine', () => {
     expect(res.totalScore).toBe(200);
   });
 
+  it('gives zero time bonus on a failed run (< 50% correct) even with time remaining', () => {
+    const res = calculateScore({
+      correctCount: 2,
+      totalQuestions: 5,
+      maxCombo: 2,
+      timeRemainingSec: 40,
+      timedOut: false,
+    });
+    expect(res.baseScore).toBe(200);
+    expect(res.comboBonus).toBe(40);
+    expect(res.timeBonus).toBe(0);
+    expect(res.totalScore).toBe(240);
+  });
+
   it('assigns 0-3 stars based on accuracy and timeout', () => {
     expect(calculateStars(5, 5, false)).toBe(3);
     expect(calculateStars(4, 5, false)).toBe(2);
@@ -61,10 +76,12 @@ describe('scoring engine', () => {
     expect(isStageUnlocked('eq-3', stages, progress)).toBe(false);
   });
 
-  it('evaluates numeric answers including fractions and decimals', () => {
+  it('evaluates numeric answers including fractions, decimals, and comma-formatted thousands', () => {
     expect(evaluateNumericAnswer('12', 12)).toBe(true);
     expect(evaluateNumericAnswer('-4.5', -4.5)).toBe(true);
     expect(evaluateNumericAnswer('3/4', 0.75)).toBe(true);
+    expect(evaluateNumericAnswer('10,300', 10300)).toBe(true);
+    expect(evaluateNumericAnswer('1,500.5', 1500.5)).toBe(true);
     expect(evaluateNumericAnswer('abc', 5)).toBe(false);
   });
 
@@ -81,5 +98,47 @@ describe('scoring engine', () => {
       )
     ).toBe(true);
     expect(evaluateCoordinateAnswer([{ x: 1, y: 1 }], [{ x: 1, y: 2 }])).toBe(false);
+  });
+
+  it('evaluates line collinearity for sloped, horizontal, vertical, non-collinear, and duplicate points', () => {
+    // Sloped line y = 2x + 1
+    expect(
+      evaluateLineCollinearity(
+        [{ x: 1, y: 3 }, { x: -2, y: -3 }],
+        [{ x: 0, y: 1 }, { x: 2, y: 5 }]
+      )
+    ).toBe(true);
+
+    // Horizontal line y = 3
+    expect(
+      evaluateLineCollinearity(
+        [{ x: -4, y: 3 }, { x: 5, y: 3 }],
+        [{ x: 0, y: 3 }, { x: 2, y: 3 }]
+      )
+    ).toBe(true);
+
+    // Vertical line x = -1
+    expect(
+      evaluateLineCollinearity(
+        [{ x: -1, y: -3 }, { x: -1, y: 4 }],
+        [{ x: -1, y: 0 }, { x: -1, y: 2 }]
+      )
+    ).toBe(true);
+
+    // Non-collinear point
+    expect(
+      evaluateLineCollinearity(
+        [{ x: 0, y: 1 }, { x: 2, y: 4 }],
+        [{ x: 0, y: 1 }, { x: 2, y: 5 }]
+      )
+    ).toBe(false);
+
+    // Duplicate submitted points
+    expect(
+      evaluateLineCollinearity(
+        [{ x: 0, y: 1 }, { x: 0, y: 1 }],
+        [{ x: 0, y: 1 }, { x: 2, y: 5 }]
+      )
+    ).toBe(false);
   });
 });

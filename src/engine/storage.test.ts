@@ -34,6 +34,35 @@ describe('storage engine', () => {
     expect(getTotalStars(updated)).toBe(3);
   });
 
+  it('does not poison bestTimeRemainingSec on failed runs', () => {
+    const firstFailed = saveStageResult('eq-2', {
+      stars: 0,
+      bestScore: 100,
+      bestTimeRemainingSec: 45,
+      completed: false,
+    });
+    expect(firstFailed.stages['eq-2'].bestTimeRemainingSec).toBe(0);
+    expect(firstFailed.stages['eq-2'].completed).toBe(false);
+
+    const passed = saveStageResult('eq-2', {
+      stars: 2,
+      bestScore: 500,
+      bestTimeRemainingSec: 18,
+      completed: true,
+    });
+    expect(passed.stages['eq-2'].bestTimeRemainingSec).toBe(18);
+    expect(passed.stages['eq-2'].completed).toBe(true);
+
+    const laterFailed = saveStageResult('eq-2', {
+      stars: 0,
+      bestScore: 100,
+      bestTimeRemainingSec: 60,
+      completed: false,
+    });
+    expect(laterFailed.stages['eq-2'].bestTimeRemainingSec).toBe(18);
+    expect(laterFailed.stages['eq-2'].completed).toBe(true);
+  });
+
   it('updates player name and resets progress', () => {
     const renamed = updatePlayerName('น้องต้นกล้า');
     expect(renamed.playerName).toBe('น้องต้นกล้า');

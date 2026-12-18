@@ -1,7 +1,10 @@
 import React, { useEffect, useId, useState } from 'react';
 import { CheckCircle2, Crosshair, RotateCcw } from 'lucide-react';
 import type { Question } from '../../types/game';
-import { evaluateCoordinateAnswer } from '../../engine/scoring';
+import {
+  evaluateCoordinateAnswer,
+  evaluateLineCollinearity,
+} from '../../engine/scoring';
 
 export interface CoordinateGridMechanicProps {
   question: Question;
@@ -76,20 +79,7 @@ export const CoordinateGridMechanic: React.FC<CoordinateGridMechanicProps> = ({
     }
 
     // plot-line: require 2 distinct points, both collinear with targets[0..1]
-    if (selectedPoints.length !== 2 || targets.length < 2) {
-      onAnswer(false);
-      return;
-    }
-    const [p1, p2] = selectedPoints;
-    if (p1.x === p2.x && p1.y === p2.y) {
-      onAnswer(false);
-      return;
-    }
-    const [t1, t2] = targets;
-    const isCollinear = (p: Point) =>
-      (t2.y - t1.y) * (p.x - t1.x) === (t2.x - t1.x) * (p.y - t1.y);
-
-    onAnswer(isCollinear(p1) && isCollinear(p2));
+    onAnswer(evaluateLineCollinearity(selectedPoints, targets));
   };
 
   const canSubmit =

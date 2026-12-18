@@ -53,6 +53,12 @@ describe('chapters dataset', () => {
             expect(q.coordinateData).toBeDefined();
             const cd = q.coordinateData!;
             expect(cd.targets.length).toBeGreaterThanOrEqual(1);
+            if (cd.mode === 'plot-line') {
+              const distinctTargets = new Set(
+                cd.targets.map((pt) => `${pt.x},${pt.y}`)
+              );
+              expect(distinctTargets.size).toBeGreaterThanOrEqual(2);
+            }
             for (const pt of cd.targets) {
               expect(pt.x).toBeGreaterThanOrEqual(cd.min);
               expect(pt.x).toBeLessThanOrEqual(cd.max);

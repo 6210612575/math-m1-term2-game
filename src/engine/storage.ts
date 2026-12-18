@@ -42,14 +42,20 @@ function persist(progress: PlayerProgress): PlayerProgress {
 export function saveStageResult(stageId: string, result: StageProgress): PlayerProgress {
   const current = loadProgress();
   const prev = current.stages[stageId];
+  const bestTimeRemainingSec = result.completed
+    ? Math.max(prev?.bestTimeRemainingSec ?? 0, result.bestTimeRemainingSec)
+    : (prev?.bestTimeRemainingSec ?? 0);
   const merged: StageProgress = prev
     ? {
         stars: Math.max(prev.stars, result.stars) as 0 | 1 | 2 | 3,
         bestScore: Math.max(prev.bestScore, result.bestScore),
-        bestTimeRemainingSec: Math.max(prev.bestTimeRemainingSec, result.bestTimeRemainingSec),
+        bestTimeRemainingSec,
         completed: prev.completed || result.completed,
       }
-    : result;
+    : {
+        ...result,
+        bestTimeRemainingSec,
+      };
   return persist({
     ...current,
     stages: { ...current.stages, [stageId]: merged },

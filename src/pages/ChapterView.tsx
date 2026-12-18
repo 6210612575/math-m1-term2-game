@@ -152,16 +152,18 @@ export const ChapterView: React.FC<ChapterViewProps> = ({
                           {stageProgress.bestScore}
                         </strong>
                       </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock
-                          className="h-3.5 w-3.5 text-emerald-400"
-                          aria-hidden="true"
-                        />
-                        เวลาเหลือดีที่สุด:{' '}
-                        <strong className="text-white tabular-nums">
-                          {stageProgress.bestTimeRemainingSec} วิ
-                        </strong>
-                      </span>
+                      {completed && (
+                        <span className="inline-flex items-center gap-1">
+                          <Clock
+                            className="h-3.5 w-3.5 text-emerald-400"
+                            aria-hidden="true"
+                          />
+                          เวลาเหลือดีที่สุด:{' '}
+                          <strong className="text-white tabular-nums">
+                            {stageProgress.bestTimeRemainingSec} วิ
+                          </strong>
+                        </span>
+                      )}
                     </div>
                   )}
                 </div>

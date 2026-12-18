@@ -124,4 +124,44 @@ describe('StageRunner', () => {
     expect(screen.getByLabelText('ได้รับ 3 จาก 3 ดาว')).toBeTruthy();
     expect(onProgressUpdated).toHaveBeenCalledTimes(1);
   });
+
+  it('shows wrong-answer feedback when an incorrect choice is selected', () => {
+    render(
+      <StageRunner
+        stage={mockStage}
+        chapterTitle="บทที่ 1: สมการเชิงเส้น"
+        onExit={vi.fn()}
+        onProgressUpdated={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /พร้อมลุย/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^ก\s*5$/ }));
+
+    expect(screen.getByText('ยังไม่ถูก ลองดูเฉลยกัน')).toBeTruthy();
+    expect(screen.getByText(mockStage.questions[0].explanation)).toBeTruthy();
+  });
+
+  it('renders timeout result and retry button when the stage timer expires', () => {
+    const onProgressUpdated = vi.fn();
+
+    render(
+      <StageRunner
+        stage={mockStage}
+        chapterTitle="บทที่ 1: สมการเชิงเส้น"
+        onExit={vi.fn()}
+        onProgressUpdated={onProgressUpdated}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /พร้อมลุย/ }));
+
+    act(() => {
+      vi.advanceTimersByTime(mockStage.timeLimitSec * 1000);
+    });
+
+    expect(screen.getByText('หมดเวลา!')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /เล่นอีกครั้ง/ })).toBeTruthy();
+    expect(onProgressUpdated).toHaveBeenCalledTimes(1);
+  });
 });

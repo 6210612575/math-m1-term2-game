@@ -19,7 +19,11 @@ export function calculateScore(input: ScoreInput): ScoreBreakdown {
   const baseScore = input.correctCount * 100;
   // A single answer (maxCombo <= 1) is not a streak, so combo bonus starts at 2+.
   const comboBonus = input.maxCombo >= 2 ? input.maxCombo * 20 : 0;
-  const timeBonus = input.timedOut ? 0 : Math.max(0, Math.floor(input.timeRemainingSec)) * 5;
+  const passed =
+    !input.timedOut &&
+    input.totalQuestions > 0 &&
+    input.correctCount / input.totalQuestions >= 0.5;
+  const timeBonus = passed ? Math.max(0, Math.floor(input.timeRemainingSec)) * 5 : 0;
   return {
     baseScore,
     comboBonus,
@@ -61,6 +65,9 @@ export function parseNumericInput(raw: string): number | null {
   if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
     return Number(trimmed);
   }
+  if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(trimmed)) {
+    return Number(trimmed.replace(/,/g, ''));
+  }
   const fracMatch = trimmed.match(/^(-?\d+)\s*\/\s*(\d+)$/);
   if (fracMatch) {
     const denom = Number(fracMatch[2]);
@@ -101,4 +108,24 @@ export function evaluateCoordinateAnswer(
     if (!setB.has(item)) return false;
   }
   return true;
+}
+
+export function evaluateLineCollinearity(
+  submitted: { x: number; y: number }[],
+  targets: { x: number; y: number }[]
+): boolean {
+  if (submitted.length !== 2 || targets.length < 2) {
+    return false;
+  }
+  const [p1, p2] = submitted;
+  if (p1.x === p2.x && p1.y === p2.y) {
+    return false;
+  }
+  const [t1, t2] = targets;
+  if (t1.x === t2.x && t1.y === t2.y) {
+    return false;
+  }
+  const isCollinear = (p: { x: number; y: number }) =>
+    (t2.y - t1.y) * (p.x - t1.x) === (t2.x - t1.x) * (p.y - t1.y);
+  return isCollinear(p1) && isCollinear(p2);
 }

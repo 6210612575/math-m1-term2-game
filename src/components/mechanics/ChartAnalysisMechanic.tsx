@@ -358,6 +358,9 @@ const BarChartSvg: React.FC<SubChartProps> = ({
         return (
           <g
             key={`bar-${pt.label}-${idx}`}
+            role="button"
+            tabIndex={0}
+            aria-label={`${pt.label}: ${pt.value} ${unit}`}
             onPointerEnter={(e) => {
               if (e.pointerType !== 'touch') onHover(idx);
             }}
@@ -365,7 +368,13 @@ const BarChartSvg: React.FC<SubChartProps> = ({
               if (e.pointerType !== 'touch') onHover(null);
             }}
             onClick={() => onHover(isHovered ? null : idx)}
-            className="cursor-pointer"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onHover(isHovered ? null : idx);
+              }
+            }}
+            className="cursor-pointer focus:outline-none"
           >
             <rect
               x={x}
@@ -527,6 +536,9 @@ const LineChartSvg: React.FC<SubChartProps> = ({
         return (
           <g
             key={`lpt-${pt.label}-${idx}`}
+            role="button"
+            tabIndex={0}
+            aria-label={`${pt.label}: ${pt.value} ${unit}`}
             onPointerEnter={(e) => {
               if (e.pointerType !== 'touch') onHover(idx);
             }}
@@ -534,7 +546,13 @@ const LineChartSvg: React.FC<SubChartProps> = ({
               if (e.pointerType !== 'touch') onHover(null);
             }}
             onClick={() => onHover(isHovered ? null : idx)}
-            className="cursor-pointer"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onHover(isHovered ? null : idx);
+              }
+            }}
+            className="cursor-pointer focus:outline-none"
           >
             <circle cx={x} cy={y} r={14} fill="transparent" />
             <circle
@@ -621,6 +639,9 @@ const PieChartSvg: React.FC<SubChartProps> = ({
         return (
           <g
             key={`pie-${pt.label}-${idx}`}
+            role="button"
+            tabIndex={0}
+            aria-label={`${pt.label}: ${pt.value} ${unit}`}
             onPointerEnter={(e) => {
               if (e.pointerType !== 'touch') onHover(idx);
             }}
@@ -628,7 +649,13 @@ const PieChartSvg: React.FC<SubChartProps> = ({
               if (e.pointerType !== 'touch') onHover(null);
             }}
             onClick={() => onHover(isHovered ? null : idx)}
-            className="cursor-pointer"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onHover(isHovered ? null : idx);
+              }
+            }}
+            className="cursor-pointer focus:outline-none"
           >
             {sliceAngle >= 359.9 ? (
               <circle
