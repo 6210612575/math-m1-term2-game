@@ -48,7 +48,7 @@ export const chapter2: ChapterConfig = {
           mechanic: 'choice',
           prompt: 'กำหนด A : B = 3 : 4 และ B : C = 4 : 7 ดังนั้น A : B : C เท่ากับข้อใด',
           explanation: 'ตัวร่วม B มีค่าเท่ากับ 4 ทั้งสองอัตราส่วนแล้ว จึงรวมได้ทันทีเป็น 3 : 4 : 7',
-          options: ['3 : 4 : 7', '3 : 8 : 7', '4 : 3 : 7', '6 : 8 : 14'],
+          options: ['3 : 4 : 7', '3 : 8 : 7', '4 : 3 : 7', '6 : 8 : 21'],
           correctIndex: 0,
         },
         {
