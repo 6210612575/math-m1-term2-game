@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Math Quest M.1 Term 2 Implementation Plan</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; line-height: 1.55;
+         max-width: 920px; margin: 2rem auto; padding: 0 1rem; color: #1f2933;
+         background: #f5f7fa; }
+  code, pre { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  pre { background: #1f2933; color: #e4e7eb; padding: .9rem 1rem;
+        border-radius: 6px; overflow-x: auto; font-size: .85rem; }
+  code { background: #e4e7eb; padding: .1rem .35rem; border-radius: 4px; font-size: .88rem; }
+  pre code { background: none; padding: 0; color: inherit; }
+  .frame { border-left: 6px solid; border-radius: 8px; padding: 1rem 1.25rem;
+           margin: 1.25rem 0; background: #ffffff;
+           box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .frame-header     { border-color: #2563eb; background: #eff6ff; }
+  .frame-constraints{ border-color: #d97706; background: #fffbeb; }
+  .frame-task       { border-color: #059669; background: #ecfdf5; }
+  .frame h1, .frame h2, .frame h3 { margin-top: 0; }
+  .note { border-color: #7c3aed; background: #f5f3ff; }
+  .step { display: flex; gap: .5rem; align-items: baseline;
+          margin: .75rem 0 .25rem; }
+  .step input { transform: scale(1.2); margin-top: .15rem; }
+  .meta { color: #52606d; font-size: .9rem; }
+</style>
+</head>
+<body>
+
+<div class="frame frame-header">
+  <h1>Math Quest M.1 Term 2 Implementation Plan</h1>
+  <p><strong>เป้าหมาย:</strong> สร้างเว็บไซต์สื่อการสอนคณิตศาสตร์ ม.1 เทอม 2 แบบ Static Web App ที่ทุกบทเป็นเกมแบ่งด่าน จับเวลาถอยหลัง และมีมินิเกมเชิงโต้ตอบครบทั้ง 4 บทหลัก (16 ด่าน)</p>
+  <p><strong>สถาปัตยกรรม:</strong> แยกแกนเกมกลาง (Timer, Scoring, LocalStorage Persistence, StageRunner) ออกจากข้อมูลบทเรียน 4 บท และแยกคอมโพเนนต์มินิเกมเฉพาะทาง (ตาชั่งสมดุล, กระดานพิกัด SVG, แผนภูมิสถิติ SVG, เติมตัวเลข, ตัวเลือก) เพื่อให้ขยายด่านและทดสอบได้อิสระ</p>
+  <p><strong>Tech Stack:</strong> Vite + React 18 + TypeScript + Tailwind CSS + Lucide Icons + Vitest</p>
+</div>
+
+<div class="frame note">
+  <strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use
+  <code>tb-subagent-driven-development</code> (recommended) or
+  <code>tb-executing-plans</code> to implement this plan task-by-task. Steps keep
+  the <code>- [ ]</code> marker next to each checkbox for tracking.
+</div>
+
+<div class="frame frame-constraints">
+  <h2>Global Constraints</h2>
+  <ul>
+    <li>โฟลเดอร์โปรเจกต์อยู่ที่ <code>C:\Users\anudc\.gemini\antigravity\scratch\math-m1-term2-game</code></li>
+    <li>เป็น Static Web App ทั้งหมด ไม่ใช้ Backend/Database — บันทึกความคืบหน้าและคะแนนลง <code>localStorage</code> ภายใต้ key <code>math_quest_m1_t2_v1</code></li>
+    <li>ครอบคลุมครบ 4 บทหลัก ม.1 เทอม 2: (1) สมการเชิงเส้นตัวแปรเดียว, (2) อัตราส่วน สัดส่วน และร้อยละ, (3) กราฟและความสัมพันธ์เชิงเส้น, (4) สถิติ (1) — บทละ 4 ด่าน (3 ด่านฝึก + 1 ด่านบอส) รวม 16 ด่าน เต็ม 48 ดาว</li>
+    <li>ทุกด่านต้องมี: สรุปสั้นๆ ก่อนลุย (Quick Briefing), ตัวจับเวลาถอยหลัง (Countdown Timer), โบนัสเวลา/Combo, และหน้าสรุปผลพร้อมปุ่มลองใหม่ทันทีเมื่อหมดเวลา</li>
+    <li>เลือกเล่นบทใดก่อนก็ได้จาก World Map แต่ภายในบทต้องผ่านด่านก่อนหน้า (ได้อย่างน้อย 1 ดาว) เพื่อปลดล็อกด่านถัดไป</li>
+    <li>ต้องเขียน Unit Tests ด้วย Vitest สำหรับแกนเกม การตรวจคำตอบ และข้อมูลบทเรียนทั้งหมด</li>
+  </ul>
+</div>
+
+<!-- TASK 1 -->
+<div class="frame frame-task">
+  <h3>Task 1: Project Scaffolding และ TypeScript Types กลาง</h3>
+
+  <p class="meta"><strong>ไฟล์:</strong></p>
+  <ul class="meta">
+    <li>สร้าง: <code>package.json</code>, <code>tsconfig.json</code>, <code>vite.config.ts</code>, <code>vitest.config.ts</code>, <code>index.html</code>, <code>src/index.css</code>, <code>src/types/game.ts</code></li>
+  </ul>
+
+  <p class="meta"><strong>Interfaces:</strong></p>
+  <ul class="meta">
+    <li>ใช้จาก (Consumes): ไม่มี (Task แรก)</li>
+    <li>ส่งต่อ (Produces): Types <code>ChapterId</code>, <code>MechanicType</code>, <code>Question</code>, <code>BriefingCard</code>, <code>StageConfig</code>, <code>ChapterConfig</code>, <code>StageProgress</code>, <code>PlayerProgress</code> ใน <code>src/types/game.ts</code></li>
+  </ul>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 1: สร้างไฟล์ <code>package.json</code> และติดตั้ง dependencies</strong></span></p>
+<pre><code>{
+  "name": "math-m1-term2-game",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc &amp;&amp; vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "lucide-react": "^0.460.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@testing-library/react": "^16.0.1",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "jsdom": "^25.0.1",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.1",
+    "vitest": "^2.1.6"
+  }
+}</code></pre>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 2: สร้างไฟล์ config (<code>tsconfig.json</code>, <code>vite.config.ts</code>, <code>vitest.config.ts</code>, <code>index.html</code>, <code>src/index.css</code>)</strong></span></p>
+<pre><code>// vite.config.ts
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+});
+
+// vitest.config.ts
+import { defineConfig } from 'vitest/config';
+export default defineConfig({
+  test: {
+    environment: 'jsdom',
+    globals: true,
+  },
+});</code></pre>
+<pre><code>&lt;!-- index.html --&gt;
+&lt;!doctype html&gt;
+&lt;html lang="th"&gt;
+  &lt;head&gt;
+    &lt;meta charset="UTF-8" /&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1.0" /&gt;
+    &lt;title&gt;Math Quest ม.1 เทอม 2&lt;/title&gt;
+    &lt;link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&amp;display=swap" rel="stylesheet" /&gt;
+  &lt;/head&gt;
+  &lt;body class="bg-slate-950 text-slate-100 font-['Kanit',sans-serif] antialiased"&gt;
+    &lt;div id="root"&gt;&lt;/div&gt;
+    &lt;script type="module" src="/src/main.tsx"&gt;&lt;/script&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre>
+<pre><code>/* src/index.css */
+@import "tailwindcss";</code></pre>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 3: สร้าง <code>src/types/game.ts</code></strong></span></p>
+<pre><code>export type ChapterId = 'equations' | 'ratios' | 'graphs' | 'statistics';
+
+export type MechanicType =
+  | 'choice'
+  | 'numeric'
+  | 'balance-scale'
+  | 'coordinate-grid'
+  | 'chart-analysis';
+
+export interface BriefingCard {
+  title: string;
+  formula?: string;
+  points: string[];
+  example: string;
+}
+
+export interface BalanceScaleData {
+  leftLabel: string;
+  leftValue: number;
+  rightBaseLabel: string;
+  rightBaseValue: number;
+  options: { label: string; value: number }[];
+}
+
+export interface CoordinateGridData {
+  mode: 'plot-point' | 'plot-line';
+  min: number;
+  max: number;
+  targets: { x: number; y: number }[];
+  hintEquation?: string;
+}
+
+export interface ChartDataPoint {
+  label: string;
+  value: number;
+  color?: string;
+}
+
+export interface ChartAnalysisData {
+  chartType: 'bar' | 'line' | 'pie';
+  title: string;
+  unit: string;
+  data: ChartDataPoint[];
+  inputType: 'choice' | 'numeric';
+  options?: string[];
+  answer: string | number;
+}
+
+export interface Question {
+  id: string;
+  mechanic: MechanicType;
+  prompt: string;
+  explanation: string;
+  // choice
+  options?: string[];
+  correctIndex?: number;
+  // numeric
+  numericAnswer?: number;
+  tolerance?: number;
+  unit?: string;
+  // specialized
+  balanceData?: BalanceScaleData;
+  coordinateData?: CoordinateGridData;
+  chartData?: ChartAnalysisData;
+}
+
+export interface StageConfig {
+  id: string;
+  chapterId: ChapterId;
+  stageNumber: 1 | 2 | 3 | 4;
+  title: string;
+  subtitle: string;
+  isBoss: boolean;
+  bossName?: string;
+  timeLimitSec: number;
+  briefing: BriefingCard;
+  questions: Question[];
+}
+
+export interface ChapterConfig {
+  id: ChapterId;
+  order: number;
+  title: string;
+  shortTitle: string;
+  description: string;
+  themeColor: string;
+  badgeIcon: string;
+  stages: StageConfig[];
+}
+
+export interface StageProgress {
+  stars: 0 | 1 | 2 | 3;
+  bestScore: number;
+  bestTimeRemainingSec: number;
+  completed: boolean;
+}
+
+export interface PlayerProgress {
+  playerName: string;
+  stages: Record&lt;string, StageProgress&gt;;
+}</code></pre>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 4: รัน <code>npm install</code> และตรวจสอบ <code>npx tsc --noEmit</code></strong></span></p>
+  <p>รัน: <code>npm install; npx tsc --noEmit</code><br>คาดหวัง: exit code 0 ไม่มี TypeScript error</p>
+</div>
+
+<!-- TASK 2 -->
+<div class="frame frame-task">
+  <h3>Task 2: Core Game Engine — Scoring, Stars, Unlock Logic &amp; Answer Evaluators (TDD)</h3>
+
+  <p class="meta"><strong>ไฟล์:</strong></p>
+  <ul class="meta">
+    <li>สร้าง: <code>src/engine/scoring.ts</code></li>
+    <li>เทสต์: <code>src/engine/scoring.test.ts</code></li>
+  </ul>
+
+  <p class="meta"><strong>Interfaces:</strong></p>
+  <ul class="meta">
+    <li>ใช้จาก (Consumes): <code>StageConfig</code>, <code>PlayerProgress</code> จาก <code>src/types/game.ts</code></li>
+    <li>ส่งต่อ (Produces): <code>calculateScore</code>, <code>calculateStars</code>, <code>isStageUnlocked</code>, <code>evaluateNumericAnswer</code>, <code>evaluateBalanceScale</code>, <code>evaluateCoordinateAnswer</code></li>
+  </ul>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 1: เขียน test ที่ต้อง fail ใน <code>src/engine/scoring.test.ts</code></strong></span></p>
+<pre><code>import { describe, it, expect } from 'vitest';
+import {
+  calculateScore,
+  calculateStars,
+  isStageUnlocked,
+  evaluateNumericAnswer,
+  evaluateBalanceScale,
+  evaluateCoordinateAnswer,
+} from './scoring';
+import type { PlayerProgress, StageConfig } from '../types/game';
+
+describe('scoring engine', () =&gt; {
+  it('calculates score with combo and time bonus', () =&gt; {
+    const res = calculateScore({
+      correctCount: 5,
+      totalQuestions: 5,
+      maxCombo: 4,
+      timeRemainingSec: 30,
+      timedOut: false,
+    });
+    expect(res.baseScore).toBe(500);
+    expect(res.comboBonus).toBe(80);
+    expect(res.timeBonus).toBe(150);
+    expect(res.totalScore).toBe(730);
+  });
+
+  it('gives zero time bonus when timed out', () =&gt; {
+    const res = calculateScore({
+      correctCount: 2,
+      totalQuestions: 5,
+      maxCombo: 1,
+      timeRemainingSec: 0,
+      timedOut: true,
+    });
+    expect(res.timeBonus).toBe(0);
+    expect(res.totalScore).toBe(200);
+  });
+
+  it('assigns 0-3 stars based on accuracy and timeout', () =&gt; {
+    expect(calculateStars(5, 5, false)).toBe(3);
+    expect(calculateStars(4, 5, false)).toBe(2);
+    expect(calculateStars(3, 5, false)).toBe(1);
+    expect(calculateStars(2, 5, false)).toBe(0);
+    expect(calculateStars(5, 5, true)).toBe(0);
+  });
+
+  it('unlocks stage 1 of every chapter by default and subsequent stages after 1+ star', () =&gt; {
+    const stages: Pick&lt;StageConfig, 'id' | 'stageNumber'&gt;[] = [
+      { id: 'eq-1', stageNumber: 1 },
+      { id: 'eq-2', stageNumber: 2 },
+      { id: 'eq-3', stageNumber: 3 },
+    ];
+    const progress: PlayerProgress = {
+      playerName: 'Test',
+      stages: {
+        'eq-1': { stars: 1, bestScore: 300, bestTimeRemainingSec: 10, completed: true },
+      },
+    };
+    expect(isStageUnlocked('eq-1', stages, progress)).toBe(true);
+    expect(isStageUnlocked('eq-2', stages, progress)).toBe(true);
+    expect(isStageUnlocked('eq-3', stages, progress)).toBe(false);
+  });
+
+  it('evaluates numeric answers including fractions and decimals', () =&gt; {
+    expect(evaluateNumericAnswer('12', 12)).toBe(true);
+    expect(evaluateNumericAnswer('-4.5', -4.5)).toBe(true);
+    expect(evaluateNumericAnswer('3/4', 0.75)).toBe(true);
+    expect(evaluateNumericAnswer('abc', 5)).toBe(false);
+  });
+
+  it('evaluates balance scale equality', () =&gt; {
+    expect(evaluateBalanceScale(15, 9, 6)).toBe(true);
+    expect(evaluateBalanceScale(15, 9, 5)).toBe(false);
+  });
+
+  it('evaluates coordinate grid points order-independently', () =&gt; {
+    expect(
+      evaluateCoordinateAnswer(
+        [{ x: 2, y: -3 }, { x: 0, y: 1 }],
+        [{ x: 0, y: 1 }, { x: 2, y: -3 }]
+      )
+    ).toBe(true);
+    expect(evaluateCoordinateAnswer([{ x: 1, y: 1 }], [{ x: 1, y: 2 }])).toBe(false);
+  });
+});</code></pre>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 2: รัน test เพื่อยืนยันว่า fail</strong></span></p>
+  <p>รัน: <code>npx vitest run src/engine/scoring.test.ts</code><br>คาดหวัง: FAIL ด้วย module not found <code>./scoring</code></p>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 3: เขียน <code>src/engine/scoring.ts</code></strong></span></p>
+<pre><code>import type { PlayerProgress, StageConfig } from '../types/game';
+
+export interface ScoreInput {
+  correctCount: number;
+  totalQuestions: number;
+  maxCombo: number;
+  timeRemainingSec: number;
+  timedOut: boolean;
+}
+
+export interface ScoreBreakdown {
+  baseScore: number;
+  comboBonus: number;
+  timeBonus: number;
+  totalScore: number;
+}
+
+export function calculateScore(input: ScoreInput): ScoreBreakdown {
+  const baseScore = input.correctCount * 100;
+  const comboBonus = Math.max(0, input.maxCombo) * 20;
+  const timeBonus = input.timedOut ? 0 : Math.max(0, Math.floor(input.timeRemainingSec)) * 5;
+  return {
+    baseScore,
+    comboBonus,
+    timeBonus,
+    totalScore: baseScore + comboBonus + timeBonus,
+  };
+}
+
+export function calculateStars(
+  correctCount: number,
+  totalQuestions: number,
+  timedOut: boolean
+): 0 | 1 | 2 | 3 {
+  if (timedOut || totalQuestions &lt;= 0) return 0;
+  const ratio = correctCount / totalQuestions;
+  if (ratio &gt;= 0.9) return 3;
+  if (ratio &gt;= 0.7) return 2;
+  if (ratio &gt;= 0.5) return 1;
+  return 0;
+}
+
+export function isStageUnlocked(
+  stageId: string,
+  chapterStages: Pick&lt;StageConfig, 'id' | 'stageNumber'&gt;[],
+  progress: PlayerProgress
+): boolean {
+  const target = chapterStages.find((s) =&gt; s.id === stageId);
+  if (!target) return false;
+  if (target.stageNumber === 1) return true;
+  const prev = chapterStages.find((s) =&gt; s.stageNumber === target.stageNumber - 1);
+  if (!prev) return false;
+  const prevProgress = progress.stages[prev.id];
+  return Boolean(prevProgress &amp;&amp; prevProgress.stars &gt;= 1);
+}
+
+export function parseNumericInput(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
+    return Number(trimmed);
+  }
+  const fracMatch = trimmed.match(/^(-?\d+)\s*\/\s*(\d+)$/);
+  if (fracMatch) {
+    const denom = Number(fracMatch[2]);
+    if (denom === 0) return null;
+    return Number(fracMatch[1]) / denom;
+  }
+  return null;
+}
+
+export function evaluateNumericAnswer(
+  raw: string,
+  expected: number,
+  tolerance = 0.01
+): boolean {
+  const parsed = parseNumericInput(raw);
+  if (parsed === null || Number.isNaN(parsed)) return false;
+  return Math.abs(parsed - expected) &lt;= tolerance;
+}
+
+export function evaluateBalanceScale(
+  leftValue: number,
+  rightBaseValue: number,
+  selectedValue: number
+): boolean {
+  return Math.abs(leftValue - (rightBaseValue + selectedValue)) &lt; 0.001;
+}
+
+export function evaluateCoordinateAnswer(
+  submitted: { x: number; y: number }[],
+  targets: { x: number; y: number }[]
+): boolean {
+  if (submitted.length !== targets.length) return false;
+  const key = (p: { x: number; y: number }) =&gt; `${p.x},${p.y}`;
+  const setA = new Set(submitted.map(key));
+  const setB = new Set(targets.map(key));
+  if (setA.size !== setB.size) return false;
+  for (const item of setA) {
+    if (!setB.has(item)) return false;
+  }
+  return true;
+}</code></pre>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 4: รัน test เพื่อยืนยันว่า pass</strong></span></p>
+  <p>รัน: <code>npx vitest run src/engine/scoring.test.ts</code><br>คาดหวัง: PASS ทั้ง 7 test cases</p>
+</div>
+
+<!-- TASK 3 -->
+<div class="frame frame-task">
+  <h3>Task 3: LocalStorage Persistence &amp; Countdown Timer Hook (TDD)</h3>
+
+  <p class="meta"><strong>ไฟล์:</strong></p>
+  <ul class="meta">
+    <li>สร้าง: <code>src/engine/storage.ts</code>, <code>src/engine/useCountdown.ts</code></li>
+    <li>เทสต์: <code>src/engine/storage.test.ts</code>, <code>src/engine/useCountdown.test.ts</code></li>
+  </ul>
+
+  <p class="meta"><strong>Interfaces:</strong></p>
+  <ul class="meta">
+    <li>ใช้จาก (Consumes): <code>PlayerProgress</code>, <code>StageProgress</code> จาก <code>src/types/game.ts</code></li>
+    <li>ส่งต่อ (Produces): <code>loadProgress</code>, <code>saveStageResult</code>, <code>updatePlayerName</code>, <code>resetProgress</code>, <code>getTotalStars</code>, <code>useCountdown</code></li>
+  </ul>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 1: เขียน tests ใน <code>src/engine/storage.test.ts</code> และ <code>src/engine/useCountdown.test.ts</code></strong></span></p>
+<pre><code>// src/engine/storage.test.ts
+import { describe, it, expect, beforeEach } from 'vitest';
+import {
+  STORAGE_KEY,
+  loadProgress,
+  saveStageResult,
+  updatePlayerName,
+  resetProgress,
+  getTotalStars,
+} from './storage';
+
+describe('storage engine', () =&gt; {
+  beforeEach(() =&gt; {
+    localStorage.clear();
+  });
+
+  it('returns default progress and recovers from corrupt JSON', () =&gt; {
+    localStorage.setItem(STORAGE_KEY, '{bad-json');
+    const p = loadProgress();
+    expect(p.playerName).toBe('นักผจญภัย');
+    expect(p.stages).toEqual({});
+  });
+
+  it('keeps best stars and best score across replays', () =&gt; {
+    saveStageResult('eq-1', { stars: 3, bestScore: 650, bestTimeRemainingSec: 22, completed: true });
+    const updated = saveStageResult('eq-1', {
+      stars: 1,
+      bestScore: 300,
+      bestTimeRemainingSec: 5,
+      completed: true,
+    });
+    expect(updated.stages['eq-1'].stars).toBe(3);
+    expect(updated.stages['eq-1'].bestScore).toBe(650);
+    expect(getTotalStars(updated)).toBe(3);
+  });
+
+  it('updates player name and resets progress', () =&gt; {
+    const renamed = updatePlayerName('น้องต้นกล้า');
+    expect(renamed.playerName).toBe('น้องต้นกล้า');
+    const wiped = resetProgress();
+    expect(wiped.stages).toEqual({});
+  });
+});</code></pre>
+<pre><code>// src/engine/useCountdown.test.ts
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { renderHook, act } from '@testing-library/react';
+import { useCountdown } from './useCountdown';
+
+describe('useCountdown', () =&gt; {
+  beforeEach(() =&gt; { vi.useFakeTimers(); });
+  afterEach(() =&gt; { vi.useRealTimers(); });
+
+  it('counts down and triggers onExpire once at zero', () =&gt; {
+    const onExpire = vi.fn();
+    const { result } = renderHook(() =&gt; useCountdown(3, onExpire));
+    act(() =&gt; { result.current.start(); });
+    act(() =&gt; { vi.advanceTimersByTime(3000); });
+    expect(result.current.timeLeft).toBe(0);
+    expect(onExpire).toHaveBeenCalledTimes(1);
+  });
+});</code></pre>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 2: รัน test เพื่อยืนยันว่า fail</strong></span></p>
+  <p>รัน: <code>npx vitest run src/engine/storage.test.ts src/engine/useCountdown.test.ts</code><br>คาดหวัง: FAIL ด้วย module not found</p>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 3: เขียน <code>src/engine/storage.ts</code> และ <code>src/engine/useCountdown.ts</code></strong></span></p>
+<pre><code>// src/engine/storage.ts
+import type { PlayerProgress, StageProgress } from '../types/game';
+
+export const STORAGE_KEY = 'math_quest_m1_t2_v1';
+
+const DEFAULT_PROGRESS: PlayerProgress = {
+  playerName: 'นักผจญภัย',
+  stages: {},
+};
+
+export function loadProgress(): PlayerProgress {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_PROGRESS, stages: {} };
+    const parsed = JSON.parse(raw) as Partial&lt;PlayerProgress&gt;;
+    return {
+      playerName: typeof parsed.playerName === 'string' &amp;&amp; parsed.playerName.trim()
+        ? parsed.playerName.trim()
+        : DEFAULT_PROGRESS.playerName,
+      stages: parsed.stages &amp;&amp; typeof parsed.stages === 'object' ? parsed.stages : {},
+    };
+  } catch {
+    return { ...DEFAULT_PROGRESS, stages: {} };
+  }
+}
+
+function persist(progress: PlayerProgress): PlayerProgress {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  } catch {
+    // Ignore quota errors gracefully
+  }
+  return progress;
+}
+
+export function saveStageResult(stageId: string, result: StageProgress): PlayerProgress {
+  const current = loadProgress();
+  const prev = current.stages[stageId];
+  const merged: StageProgress = prev
+    ? {
+        stars: Math.max(prev.stars, result.stars) as 0 | 1 | 2 | 3,
+        bestScore: Math.max(prev.bestScore, result.bestScore),
+        bestTimeRemainingSec: Math.max(prev.bestTimeRemainingSec, result.bestTimeRemainingSec),
+        completed: prev.completed || result.completed,
+      }
+    : result;
+  return persist({
+    ...current,
+    stages: { ...current.stages, [stageId]: merged },
+  });
+}
+
+export function updatePlayerName(name: string): PlayerProgress {
+  const current = loadProgress();
+  const clean = name.trim() || DEFAULT_PROGRESS.playerName;
+  return persist({ ...current, playerName: clean });
+}
+
+export function resetProgress(): PlayerProgress {
+  return persist({ ...DEFAULT_PROGRESS, stages: {} });
+}
+
+export function getTotalStars(progress: PlayerProgress): number {
+  return Object.values(progress.stages).reduce((sum, s) =&gt; sum + (s.stars || 0), 0);
+}</code></pre>
+<pre><code>// src/engine/useCountdown.ts
+import { useEffect, useRef, useState, useCallback } from 'react';
+
+export function useCountdown(initialSeconds: number, onExpire?: () =&gt; void) {
+  const [timeLeft, setTimeLeft] = useState(initialSeconds);
+  const [isRunning, setIsRunning] = useState(false);
+  const expiredRef = useRef(false);
+  const onExpireRef = useRef(onExpire);
+  onExpireRef.current = onExpire;
+
+  useEffect(() =&gt; {
+    if (!isRunning) return;
+    const id = window.setInterval(() =&gt; {
+      setTimeLeft((prev) =&gt; {
+        if (prev &lt;= 1) {
+          window.clearInterval(id);
+          setIsRunning(false);
+          if (!expiredRef.current) {
+            expiredRef.current = true;
+            onExpireRef.current?.();
+          }
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () =&gt; window.clearInterval(id);
+  }, [isRunning]);
+
+  const start = useCallback(() =&gt; {
+    expiredRef.current = false;
+    setIsRunning(true);
+  }, []);
+
+  const pause = useCallback(() =&gt; {
+    setIsRunning(false);
+  }, []);
+
+  const reset = useCallback((nextSeconds = initialSeconds) =&gt; {
+    expiredRef.current = false;
+    setIsRunning(false);
+    setTimeLeft(nextSeconds);
+  }, [initialSeconds]);
+
+  const progressPct = initialSeconds &gt; 0 ? Math.round((timeLeft / initialSeconds) * 100) : 0;
+
+  return { timeLeft, isRunning, progressPct, start, pause, reset };
+}</code></pre>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 4: รัน test เพื่อยืนยันว่า pass</strong></span></p>
+  <p>รัน: <code>npx vitest run src/engine/storage.test.ts src/engine/useCountdown.test.ts</code><br>คาดหวัง: PASS ทั้งหมด</p>
+</div>
+
+<!-- TASK 4 -->
+<div class="frame frame-task">
+  <h3>Task 4: คลังบทเรียนและโจทย์ทั้ง 4 บท (16 ด่าน) + Data Integrity Tests</h3>
+
+  <p class="meta"><strong>ไฟล์:</strong></p>
+  <ul class="meta">
+    <li>สร้าง: <code>src/data/chapters/chapter1.ts</code>, <code>chapter2.ts</code>, <code>chapter3.ts</code>, <code>chapter4.ts</code>, <code>index.ts</code></li>
+    <li>เทสต์: <code>src/data/chapters/chapters.test.ts</code></li>
+  </ul>
+
+  <p class="meta"><strong>Interfaces:</strong></p>
+  <ul class="meta">
+    <li>ใช้จาก (Consumes): <code>ChapterConfig</code>, <code>StageConfig</code>, <code>Question</code> จาก <code>src/types/game.ts</code></li>
+    <li>ส่งต่อ (Produces): <code>CHAPTERS: ChapterConfig[]</code> และ <code>getStageById(id: string)</code> จาก <code>src/data/chapters/index.ts</code></li>
+  </ul>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 1: เขียน test ตรวจสอบความครบถ้วนของทั้ง 4 บท 16 ด่าน ใน <code>src/data/chapters/chapters.test.ts</code></strong></span></p>
+<pre><code>import { describe, it, expect } from 'vitest';
+import { CHAPTERS, getStageById } from './index';
+
+describe('chapters dataset', () =&gt; {
+  it('contains 4 chapters with 4 stages each (16 stages total)', () =&gt; {
+    expect(CHAPTERS).toHaveLength(4);
+    for (const ch of CHAPTERS) {
+      expect(ch.stages).toHaveLength(4);
+      expect(ch.stages[3].isBoss).toBe(true);
+      for (const st of ch.stages) {
+        expect(st.timeLimitSec).toBeGreaterThanOrEqual(45);
+        expect(st.briefing.points.length).toBeGreaterThan(0);
+        expect(st.questions.length).toBeGreaterThanOrEqual(4);
+      }
+    }
+  });
+
+  it('has unique stage IDs and valid getStageById lookup', () =&gt; {
+    const ids = CHAPTERS.flatMap((c) =&gt; c.stages.map((s) =&gt; s.id));
+    expect(new Set(ids).size).toBe(16);
+    expect(getStageById(ids[0])?.stage.id).toBe(ids[0]);
+  });
+});</code></pre>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 2: รัน test เพื่อยืนยันว่า fail</strong></span></p>
+  <p>รัน: <code>npx vitest run src/data/chapters/chapters.test.ts</code><br>คาดหวัง: FAIL ด้วย module not found <code>./index</code></p>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 3: สร้างข้อมูลทั้ง 4 บท (<code>chapter1.ts</code>–<code>chapter4.ts</code> และ <code>index.ts</code>)</strong></span></p>
+  <p>รายละเอียดเนื้อหาในแต่ละไฟล์ (เขียนโจทย์จริงอย่างน้อย 5 ข้อต่อด่าน พร้อม <code>briefing</code> และ <code>explanation</code> ภาษาไทยครบทุกข้อ):</p>
+  <ul>
+    <li><code>chapter1.ts</code> (สมการเชิงเส้นตัวแปรเดียว): ด่าน 1 ใช้ <code>balance-scale</code>, ด่าน 2 ใช้ <code>numeric</code> &amp; <code>choice</code> (ย้ายข้าง), ด่าน 3 โจทย์ปัญหา, ด่าน 4 บอส "ราชาสมการ"</li>
+    <li><code>chapter2.ts</code> (อัตราส่วน สัดส่วน และร้อยละ): ด่าน 1 เชฟปรุงสูตร (อัตราส่วน), ด่าน 2 สัดส่วน, ด่าน 3 ป้ายลดราคาฟ้าแลบ (ร้อยละ), ด่าน 4 บอส "พ่อค้าแห่งมิติ"</li>
+    <li><code>chapter3.ts</code> (กราฟและความสัมพันธ์เชิงเส้น): ด่าน 1 <code>coordinate-grid</code> (plot-point), ด่าน 2 อ่านค่าพิกัด/สมการ, ด่าน 3 <code>coordinate-grid</code> (plot-line), ด่าน 4 บอส "สถาปนิกกราฟ"</li>
+    <li><code>chapter4.ts</code> (สถิติ 1): ด่าน 1 ตารางความถี่, ด่าน 2 <code>chart-analysis</code> (bar &amp; line), ด่าน 3 <code>chart-analysis</code> (pie), ด่าน 4 บอส "ดาต้ามาสเตอร์"</li>
+  </ul>
+<pre><code>// src/data/chapters/index.ts
+import { chapter1 } from './chapter1';
+import { chapter2 } from './chapter2';
+import { chapter3 } from './chapter3';
+import { chapter4 } from './chapter4';
+import type { ChapterConfig, StageConfig } from '../../types/game';
+
+export const CHAPTERS: ChapterConfig[] = [chapter1, chapter2, chapter3, chapter4];
+
+export function getStageById(
+  stageId: string
+): { chapter: ChapterConfig; stage: StageConfig } | null {
+  for (const chapter of CHAPTERS) {
+    const stage = chapter.stages.find((s) =&gt; s.id === stageId);
+    if (stage) return { chapter, stage };
+  }
+  return null;
+}</code></pre>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 4: รัน test เพื่อยืนยันว่า pass</strong></span></p>
+  <p>รัน: <code>npx vitest run src/data/chapters/chapters.test.ts</code><br>คาดหวัง: PASS ทั้ง 2 tests</p>
+</div>
+
+<!-- TASK 5 -->
+<div class="frame frame-task">
+  <h3>Task 5: Shared Game UI &amp; Standard Mechanics</h3>
+
+  <p class="meta"><strong>ไฟล์:</strong></p>
+  <ul class="meta">
+    <li>สร้าง: <code>src/components/game/TimerBar.tsx</code>, <code>BossHpBar.tsx</code>, <code>QuickBriefing.tsx</code>, <code>StageResult.tsx</code></li>
+    <li>สร้าง: <code>src/components/mechanics/ChoiceMechanic.tsx</code>, <code>NumericInputMechanic.tsx</code></li>
+  </ul>
+
+  <p class="meta"><strong>Interfaces:</strong></p>
+  <ul class="meta">
+    <li>ใช้จาก (Consumes): <code>Question</code>, <code>BriefingCard</code> จาก <code>src/types/game.ts</code>; <code>evaluateNumericAnswer</code> จาก <code>src/engine/scoring.ts</code></li>
+    <li>ส่งต่อ (Produces): <code>TimerBar</code>, <code>BossHpBar</code>, <code>QuickBriefing</code>, <code>StageResult</code>, <code>ChoiceMechanic</code> (prop: <code>onAnswer(isCorrect: boolean)</code>), <code>NumericInputMechanic</code> (prop: <code>onAnswer(isCorrect: boolean)</code>)</li>
+  </ul>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 1: สร้าง <code>TimerBar.tsx</code> และ <code>BossHpBar.tsx</code></strong></span></p>
+<pre><code>// src/components/game/TimerBar.tsx
+import React from 'react';
+import { Clock } from 'lucide-react';
+
+interface TimerBarProps {
+  timeLeft: number;
+  totalTime: number;
+}
+
+export const TimerBar: React.FC&lt;TimerBarProps&gt; = ({ timeLeft, totalTime }) =&gt; {
+  const pct = totalTime &gt; 0 ? Math.max(0, Math.min(100, (timeLeft / totalTime) * 100)) : 0;
+  const colorClass =
+    pct &gt; 50 ? 'bg-emerald-500' : pct &gt; 20 ? 'bg-amber-400' : 'bg-rose-500 animate-pulse';
+
+  return (
+    &lt;div className="w-full space-y-1"&gt;
+      &lt;div className="flex items-center justify-between text-sm font-semibold"&gt;
+        &lt;span className="flex items-center gap-1.5 text-slate-200"&gt;
+          &lt;Clock className="w-4 h-4 text-amber-400" /&gt; เวลาที่เหลือ
+        &lt;/span&gt;
+        &lt;span className={pct &lt;= 20 ? 'text-rose-400 font-bold' : 'text-slate-100'}&gt;
+          {timeLeft} วินาที
+        &lt;/span&gt;
+      &lt;/div&gt;
+      &lt;div className="h-3 w-full rounded-full bg-slate-800 overflow-hidden border border-slate-700"&gt;
+        &lt;div className={`h-full transition-all duration-300 ${colorClass}`} style={{ width: `${pct}%` }} /&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+};</code></pre>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 2: สร้าง <code>QuickBriefing.tsx</code> และ <code>StageResult.tsx</code></strong></span></p>
+  <p><code>QuickBriefing</code> แสดงชื่อด่าน, สูตรหลัก, bullet points, ตัวอย่าง 1 ข้อ และปุ่ม <strong>"พร้อมลุย! (เริ่มจับเวลา)"</strong> ส่วน <code>StageResult</code> แสดงดาว 0–3 ดวง, คะแนนพื้นฐาน + Combo + Time Bonus, ข้อความเมื่อหมดเวลา และปุ่ม <strong>"เล่นอีกครั้ง"</strong> / <strong>"กลับหน้าบทเรียน"</strong></p>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 3: สร้าง <code>ChoiceMechanic.tsx</code> และ <code>NumericInputMechanic.tsx</code></strong></span></p>
+<pre><code>// src/components/mechanics/NumericInputMechanic.tsx
+import React, { useState } from 'react';
+import type { Question } from '../../types/game';
+import { evaluateNumericAnswer } from '../../engine/scoring';
+
+interface Props {
+  question: Question;
+  disabled: boolean;
+  onAnswer: (isCorrect: boolean) =&gt; void;
+}
+
+export const NumericInputMechanic: React.FC&lt;Props&gt; = ({ question, disabled, onAnswer }) =&gt; {
+  const [value, setValue] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) =&gt; {
+    e.preventDefault();
+    if (disabled || !value.trim()) return;
+    const ok = evaluateNumericAnswer(value, question.numericAnswer ?? 0, question.tolerance ?? 0.01);
+    onAnswer(ok);
+  };
+
+  return (
+    &lt;form onSubmit={handleSubmit} className="space-y-4"&gt;
+      &lt;div className="flex items-center gap-3"&gt;
+        &lt;input
+          type="text"
+          inputMode="decimal"
+          value={value}
+          disabled={disabled}
+          onChange={(e) =&gt; setValue(e.target.value)}
+          placeholder="พิมพ์คำตอบ (เช่น 12, -3, 3/4)"
+          className="flex-1 rounded-xl bg-slate-800 border border-slate-600 px-4 py-3 text-lg text-white focus:outline-none focus:border-sky-400"
+          autoFocus
+        /&gt;
+        {question.unit &amp;&amp; &lt;span className="text-slate-300 font-medium"&gt;{question.unit}&lt;/span&gt;}
+      &lt;/div&gt;
+      &lt;button
+        type="submit"
+        disabled={disabled || !value.trim()}
+        className="w-full rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-40 py-3 font-semibold text-slate-950 transition"
+      &gt;
+        ส่งคำตอบ
+      &lt;/button&gt;
+    &lt;/form&gt;
+  );
+};</code></pre>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 4: ตรวจ TypeScript compile</strong></span></p>
+  <p>รัน: <code>npx tsc --noEmit</code><br>คาดหวัง: exit code 0</p>
+</div>
+
+<!-- TASK 6 -->
+<div class="frame frame-task">
+  <h3>Task 6: Interactive Chapter Mechanics (ตาชั่งสมดุล, กระดานพิกัด SVG, แผนภูมิสถิติ SVG)</h3>
+
+  <p class="meta"><strong>ไฟล์:</strong></p>
+  <ul class="meta">
+    <li>สร้าง: <code>src/components/mechanics/BalanceScaleMechanic.tsx</code></li>
+    <li>สร้าง: <code>src/components/mechanics/CoordinateGridMechanic.tsx</code></li>
+    <li>สร้าง: <code>src/components/mechanics/ChartAnalysisMechanic.tsx</code></li>
+  </ul>
+
+  <p class="meta"><strong>Interfaces:</strong></p>
+  <ul class="meta">
+    <li>ใช้จาก (Consumes): <code>Question</code> จาก <code>src/types/game.ts</code>; <code>evaluateBalanceScale</code>, <code>evaluateCoordinateAnswer</code>, <code>evaluateNumericAnswer</code> จาก <code>src/engine/scoring.ts</code></li>
+    <li>ส่งต่อ (Produces): คอมโพเนนต์ทั้ง 3 ตัวรับ <code>{ question: Question; disabled: boolean; onAnswer: (isCorrect: boolean) =&gt; void }</code></li>
+  </ul>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 1: สร้าง <code>BalanceScaleMechanic.tsx</code> (ตาชั่งสมดุล SVG สำหรับบทที่ 1)</strong></span></p>
+  <p>แสดงคานตาชั่งเอียงตามน้ำหนักซ้าย-ขวาแบบเรียลไทม์ เมื่อผู้เล่นคลิกเลือกการ์ดตัวเลข/นิพจน์ คานจะปรับสมดุลและกด "ตรวจสอบสมดุล" เพื่อเรียก <code>evaluateBalanceScale</code></p>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 2: สร้าง <code>CoordinateGridMechanic.tsx</code> (กระดานพิกัดฉาก SVG สำหรับบทที่ 3)</strong></span></p>
+  <p>วาดระบบพิกัดฉาก $(-5 \le x, y \le 5)$ ด้วย SVG พร้อมแกน $X, Y$ และตาราง Grid ผู้เล่นคลิกวางจุด (แสดงพิกัด $(x, y)$ ที่เลือกไว้) หากเป็นโหมด <code>plot-line</code> จะลากเส้นตรงเชื่อมจุดที่วางอัตโนมัติ แล้วกดยืนยันผ่าน <code>evaluateCoordinateAnswer</code></p>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 3: สร้าง <code>ChartAnalysisMechanic.tsx</code> (แผนภูมิแท่ง/เส้น/วงกลม SVG สำหรับบทที่ 4)</strong></span></p>
+  <p>เรนเดอร์แผนภูมิ SVG ตาม <code>chartData.chartType</code> (<code>bar</code>, <code>line</code>, <code>pie</code>) รองรับ Hover แสดงค่าตัวเลขจริงบน Tooltip พร้อมช่องตอบคำถามแบบตัวเลือกหรือตัวเลข</p>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 4: ตรวจ TypeScript compile</strong></span></p>
+  <p>รัน: <code>npx tsc --noEmit</code><br>คาดหวัง: exit code 0</p>
+</div>
+
+<!-- TASK 7 -->
+<div class="frame frame-task">
+  <h3>Task 7: StageRunner, WorldMap, ChapterView &amp; Final Verification</h3>
+
+  <p class="meta"><strong>ไฟล์:</strong></p>
+  <ul class="meta">
+    <li>สร้าง: <code>src/components/game/StageRunner.tsx</code>, <code>src/pages/WorldMap.tsx</code>, <code>src/pages/ChapterView.tsx</code>, <code>src/App.tsx</code>, <code>src/main.tsx</code></li>
+  </ul>
+
+  <p class="meta"><strong>Interfaces:</strong></p>
+  <ul class="meta">
+    <li>ใช้จาก (Consumes): <code>CHAPTERS</code>, <code>StageConfig</code>, <code>useCountdown</code>, <code>calculateScore</code>, <code>calculateStars</code>, <code>saveStageResult</code>, ทุก Mechanic components</li>
+    <li>ส่งต่อ (Produces): แอปพลิเคชันสมบูรณ์ที่พร้อม Build เป็น Static Web App ใน <code>dist/</code></li>
+  </ul>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 1: สร้าง <code>StageRunner.tsx</code></strong></span></p>
+  <p>ควบคุม 3 สถานะของด่าน: <code>briefing</code> → <code>playing</code> (รัน <code>useCountdown</code>, แสดง <code>TimerBar</code>, Combo badge, <code>BossHpBar</code> ในด่านบอส, สลับ Mechanic ตาม <code>question.mechanic</code>, แสดง Feedback + Explanation สั้นๆ 1.1 วินาทีก่อนไปข้อถัดไป) → <code>result</code> (บันทึกผลลง <code>saveStageResult</code>)</p>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 2: สร้าง <code>WorldMap.tsx</code>, <code>ChapterView.tsx</code>, <code>App.tsx</code>, <code>main.tsx</code></strong></span></p>
+  <p><code>WorldMap</code> แสดงชื่อผู้เล่น (แก้ไขได้), ดาวรวม (<code>X / 48</code>), การ์ดทั้ง 4 อาณาจักรพร้อมแถบความคืบหน้า และปุ่มรีเซ็ตความคืบหน้า (มี Confirm); <code>ChapterView</code> แสดงด่าน 1–4 พร้อมสถานะปลดล็อก (<code>isStageUnlocked</code>), ดาวที่ได้ และเวลาที่ดีที่สุด</p>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 3: รัน Unit Tests และ Production Build</strong></span></p>
+  <p>รัน: <code>npm test; npm run build</code><br>คาดหวัง: Vitest PASS ทุกไฟล์ และ <code>vite build</code> สร้างโฟลเดอร์ <code>dist/</code> สำเร็จ</p>
+
+  <p class="step"><input type="checkbox"> <span>- [ ] <strong>Step 4: ทดสอบเปิดใช้งานจริงบนเบราว์เซอร์ (Visual &amp; Gameplay Verification)</strong></span></p>
+  <p>รัน dev server แล้วใช้ <code>browser</code> subagent ตรวจสอบหน้า WorldMap, เข้าเล่นบทที่ 1 (ตาชั่งสมดุล), บทที่ 3 (กระดานพิกัด SVG), และบทที่ 4 (แผนภูมิ SVG) พร้อมจับเวลาถอยหลัง</p>
+</div>
+
+</body>
+</html>
