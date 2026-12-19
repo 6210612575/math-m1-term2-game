@@ -48,15 +48,9 @@ export function calculateStars(
 export function isStageUnlocked(
   stageId: string,
   chapterStages: Pick<StageConfig, 'id' | 'stageNumber'>[],
-  progress: PlayerProgress
+  _progress: PlayerProgress
 ): boolean {
-  const target = chapterStages.find((s) => s.id === stageId);
-  if (!target) return false;
-  if (target.stageNumber === 1) return true;
-  const prev = chapterStages.find((s) => s.stageNumber === target.stageNumber - 1);
-  if (!prev) return false;
-  const prevProgress = progress.stages[prev.id];
-  return Boolean(prevProgress && prevProgress.stars >= 1);
+  return chapterStages.some((s) => s.id === stageId);
 }
 
 export function parseNumericInput(raw: string): number | null {

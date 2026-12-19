@@ -12,6 +12,7 @@ import {
   Swords,
 } from 'lucide-react';
 import type { BriefingCard } from '../../types/game';
+import { MathText } from '../common/MathText';
 
 export interface QuickBriefingProps {
   stageTitle: string;
@@ -192,7 +193,7 @@ export const QuickBriefing: React.FC<QuickBriefingProps> = ({
                 สูตร / หลักการสำคัญ
               </div>
               <p className="text-center text-lg font-bold text-white sm:text-xl">
-                {briefing.formula}
+                <MathText text={briefing.formula} />
               </p>
             </div>
           )}
@@ -210,7 +211,9 @@ export const QuickBriefing: React.FC<QuickBriefingProps> = ({
                   <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-500/20 text-xs font-bold text-sky-300">
                     {index + 1}
                   </span>
-                  <span>{point}</span>
+                  <span>
+                    <MathText text={point} />
+                  </span>
                 </li>
               ))}
             </ul>
@@ -222,7 +225,7 @@ export const QuickBriefing: React.FC<QuickBriefingProps> = ({
               ตัวอย่างประกอบ
             </div>
             <p className="text-sm leading-relaxed text-emerald-100 sm:text-base">
-              {briefing.example}
+              <MathText text={briefing.example} />
             </p>
           </div>
         </div>

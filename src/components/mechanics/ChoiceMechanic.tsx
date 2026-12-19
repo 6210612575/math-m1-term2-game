@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import type { Question } from '../../types/game';
+import { MathText } from '../common/MathText';
 
 export interface ChoiceMechanicProps {
   question: Question;
@@ -69,7 +70,9 @@ export const ChoiceMechanic: React.FC<ChoiceMechanicProps> = ({
               >
                 {label}
               </span>
-              <span className="text-base font-medium leading-snug">{option}</span>
+              <span className="text-base font-medium leading-snug">
+                <MathText text={option} />
+              </span>
             </span>
 
             {showFeedback && isCorrectOption && (

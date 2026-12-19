@@ -46,6 +46,36 @@ function buildChoiceQuestion(
   };
 }
 
+function buildNumericChoices(correct: number, unit = ''): { correctStr: string; distractors: string[] } {
+  const suffix = unit ? ` ${unit}` : '';
+  const fmt = (n: number) => `${n.toLocaleString('en-US')}${suffix}`;
+  const candidates = shuffle([
+    correct + 1,
+    correct - 1,
+    correct + 2,
+    correct - 2,
+    correct + 5,
+    correct - 5,
+    correct + 10,
+    correct * 2,
+    Math.round(correct / 2),
+  ]).filter((v) => v !== correct && (correct >= 0 ? v >= 0 : true));
+  const unique: number[] = [];
+  for (const c of candidates) {
+    if (!unique.includes(c)) unique.push(c);
+    if (unique.length === 3) break;
+  }
+  let offset = 3;
+  while (unique.length < 3) {
+    const c = correct + offset++;
+    if (c !== correct && !unique.includes(c)) unique.push(c);
+  }
+  return {
+    correctStr: fmt(correct),
+    distractors: unique.map(fmt),
+  };
+}
+
 function gcd(a: number, b: number): number {
   let x = Math.abs(a);
   let y = Math.abs(b);
@@ -87,26 +117,28 @@ function genEq2(id: string, index: number): Question {
     const x = randInt(-6, 12);
     const b = randInt(1, 15);
     const c = a * x + b;
-    return {
+    const { correctStr, distractors } = buildNumericChoices(x);
+    return buildChoiceQuestion(
       id,
-      mechanic: 'numeric',
-      prompt: `แก้สมการ: ${a}x + ${b} = ${c} (จงหาค่า x)`,
-      numericAnswer: x,
-      explanation: `ย้าย +${b} ไปลบได้ ${a}x = ${c - b} จากนั้นหารด้วย ${a} จะได้ x = ${x}`,
-    };
+      `แก้สมการ: ${a}x + ${b} = ${c} ค่า x เท่ากับข้อใด?`,
+      `x = ${correctStr}`,
+      distractors.map((d) => `x = ${d}`),
+      `ย้าย +${b} ไปลบได้ ${a}x = ${c - b} จากนั้นหารด้วย ${a} จะได้ x = ${x}`
+    );
   }
   if (mode === 1) {
     const a = randInt(2, 6);
     const x = randInt(2, 14);
     const b = randInt(2, 12);
     const c = a * x - b;
-    return {
+    const { correctStr, distractors } = buildNumericChoices(x);
+    return buildChoiceQuestion(
       id,
-      mechanic: 'numeric',
-      prompt: `แก้สมการ: ${a}x - ${b} = ${c} (จงหาค่า x)`,
-      numericAnswer: x,
-      explanation: `ย้าย -${b} ไปบวกได้ ${a}x = ${c + b} จากนั้นหารด้วย ${a} จะได้ x = ${x}`,
-    };
+      `แก้สมการ: ${a}x - ${b} = ${c} ค่า x เท่ากับข้อใด?`,
+      `x = ${correctStr}`,
+      distractors.map((d) => `x = ${d}`),
+      `ย้าย -${b} ไปบวกได้ ${a}x = ${c + b} จากนั้นหารด้วย ${a} จะได้ x = ${x}`
+    );
   }
   const d = randInt(2, 6);
   const q = randInt(2, 9);
@@ -129,26 +161,27 @@ function genEq3(id: string, index: number): Question {
     const x = randInt(4, 15);
     const b = randInt(3, 12);
     const total = k * x + b;
-    return {
+    const { correctStr, distractors } = buildNumericChoices(x);
+    return buildChoiceQuestion(
       id,
-      mechanic: 'numeric',
-      prompt: `${k} เท่าของจำนวนหนึ่งบวกกับ ${b} เท่ากับ ${total} จงหาจำนวนนั้น`,
-      numericAnswer: x,
-      explanation: `ตั้งสมการ ${k}x + ${b} = ${total} → ${k}x = ${total - b} → x = ${x}`,
-    };
+      `${k} เท่าของจำนวนหนึ่งบวกกับ ${b} เท่ากับ ${total} จำนวนนั้นคือข้อใด?`,
+      correctStr,
+      distractors,
+      `ตั้งสมการ ${k}x + ${b} = ${total} → ${k}x = ${total - b} → x = ${x}`
+    );
   }
   if (mode === 1) {
     const ageYoung = randInt(8, 16);
     const diff = randInt(3, 9);
     const total = ageYoung + (ageYoung + diff);
-    return {
+    const { correctStr, distractors } = buildNumericChoices(ageYoung, 'ปี');
+    return buildChoiceQuestion(
       id,
-      mechanic: 'numeric',
-      prompt: `พี่อายุมากกว่าน้อง ${diff} ปี ถ้ารวมอายุทั้งสองคนได้ ${total} ปี น้องอายุกี่ปี?`,
-      numericAnswer: ageYoung,
-      unit: 'ปี',
-      explanation: `ให้น้องอายุ x ปี พี่อายุ x + ${diff} ปี จะได้ 2x + ${diff} = ${total} → x = ${ageYoung} ปี`,
-    };
+      `พี่อายุมากกว่าน้อง ${diff} ปี ถ้ารวมอายุทั้งสองคนได้ ${total} ปี น้องอายุกี่ปี?`,
+      correctStr,
+      distractors,
+      `ให้น้องอายุ x ปี พี่อายุ x + ${diff} ปี จะได้ 2x + ${diff} = ${total} → x = ${ageYoung} ปี`
+    );
   }
   const width = randInt(4, 12);
   const extra = randInt(2, 7);
@@ -172,13 +205,14 @@ function genEq4(id: string, index: number): Question {
     const x = randInt(2, 12);
     const b = randInt(1, 7);
     const rhs = a * (x + b);
-    return {
+    const { correctStr, distractors } = buildNumericChoices(x);
+    return buildChoiceQuestion(
       id,
-      mechanic: 'numeric',
-      prompt: `บอสท้าดวล! แก้สมการ: ${a}(x + ${b}) = ${rhs}`,
-      numericAnswer: x,
-      explanation: `นำ ${a} หารทั้งสองข้างได้ x + ${b} = ${x + b} → x = ${x}`,
-    };
+      `บอสท้าดวล! แก้สมการ: ${a}(x + ${b}) = ${rhs}`,
+      `x = ${correctStr}`,
+      distractors.map((d) => `x = ${d}`),
+      `นำ ${a} หารทั้งสองข้างได้ x + ${b} = ${x + b} → x = ${x}`
+    );
   }
   const n = randInt(5, 18);
   const sum = 3 * n + 3;
@@ -201,14 +235,14 @@ function genRat1(id: string, index: number): Question {
     const mult = randInt(2, 6);
     const usedB = b * mult;
     const ans = a * mult;
-    return {
+    const { correctStr, distractors } = buildNumericChoices(ans, 'ส่วน');
+    return buildChoiceQuestion(
       id,
-      mechanic: 'numeric',
-      prompt: `สูตรน้ำหวานใช้น้ำเชื่อม : น้ำเปล่า = ${a} : ${b} ถ้าใช้น้ำเปล่า ${usedB} ส่วน ต้องใช้น้ำเชื่อมกี่ส่วน?`,
-      numericAnswer: ans,
-      unit: 'ส่วน',
-      explanation: `คูณด้วย ${mult} ทั้งอัตราส่วน จะได้ ${a * mult} : ${usedB} ดังนั้นใช้น้ำเชื่อม ${ans} ส่วน`,
-    };
+      `สูตรน้ำหวานใช้น้ำเชื่อม : น้ำเปล่า = ${a} : ${b} ถ้าใช้น้ำเปล่า ${usedB} ส่วน ต้องใช้น้ำเชื่อมกี่ส่วน?`,
+      correctStr,
+      distractors,
+      `คูณด้วย ${mult} ทั้งอัตราส่วน จะได้ ${a * mult} : ${usedB} ดังนั้นใช้น้ำเชื่อม ${ans} ส่วน`
+    );
   }
   if (mode === 1) {
     const x = randInt(2, 5);
@@ -258,25 +292,27 @@ function genRat2(id: string, index: number): Question {
   const c = a * m;
   const x = b * m;
   if (mode === 0) {
-    return {
+    const { correctStr, distractors } = buildNumericChoices(x);
+    return buildChoiceQuestion(
       id,
-      mechanic: 'numeric',
-      prompt: `แก้สัดส่วน: ${a} / ${b} = ${c} / x (จงหาค่า x)`,
-      numericAnswer: x,
-      explanation: `จาก ${a} คูณ ${m} ได้ ${c} ดังนั้น x = ${b} × ${m} = ${x}`,
-    };
+      `แก้สัดส่วน: ${a}/${b} = ${c}/x ค่า x เท่ากับข้อใด?`,
+      `x = ${correctStr}`,
+      distractors.map((d) => `x = ${d}`),
+      `จาก ${a} คูณ ${m} ได้ ${c} ดังนั้น x = ${b} × ${m} = ${x}`
+    );
   }
   const pricePerItem = randInt(12, 35);
   const q1 = randInt(3, 6);
   const q2 = q1 + randInt(2, 5);
-  return {
+  const total = q2 * pricePerItem;
+  const { correctStr, distractors } = buildNumericChoices(total, 'บาท');
+  return buildChoiceQuestion(
     id,
-    mechanic: 'numeric',
-    prompt: `สมุด ${q1} เล่ม ราคา ${q1 * pricePerItem} บาท ถ้าซื้อสมุด ${q2} เล่ม ต้องจ่ายกี่บาท?`,
-    numericAnswer: q2 * pricePerItem,
-    unit: 'บาท',
-    explanation: `สมุด 1 เล่มราคา ${pricePerItem} บาท ดังนั้น ${q2} เล่มราคา ${q2} × ${pricePerItem} = ${q2 * pricePerItem} บาท`,
-  };
+    `สมุด ${q1} เล่ม ราคา ${q1 * pricePerItem} บาท ถ้าซื้อสมุด ${q2} เล่ม ต้องจ่ายกี่บาท?`,
+    correctStr,
+    distractors,
+    `สมุด 1 เล่มราคา ${pricePerItem} บาท ดังนั้น ${q2} เล่มราคา ${q2} × ${pricePerItem} = ${total} บาท`
+  );
 }
 
 function genRat3(id: string, index: number): Question {
@@ -285,27 +321,27 @@ function genRat3(id: string, index: number): Question {
     const price = pick([200, 400, 500, 800, 1000, 1200]);
     const disc = pick([10, 15, 20, 25, 30, 40]);
     const sale = price - (price * disc) / 100;
-    return {
+    const { correctStr, distractors } = buildNumericChoices(sale, 'บาท');
+    return buildChoiceQuestion(
       id,
-      mechanic: 'numeric',
-      prompt: `เสื้อราคา ${price} บาท ติดป้ายลดราคา ${disc}% ต้องจ่ายเงินกี่บาท?`,
-      numericAnswer: sale,
-      unit: 'บาท',
-      explanation: `ลดราคา ${(price * disc) / 100} บาท เหลือราคาขาย ${price} - ${(price * disc) / 100} = ${sale} บาท`,
-    };
+      `เสื้อราคา ${price} บาท ติดป้ายลดราคา ${disc}% ต้องจ่ายเงินกี่บาท?`,
+      correctStr,
+      distractors,
+      `ลดราคา ${(price * disc) / 100} บาท เหลือราคาขาย ${price} - ${(price * disc) / 100} = ${sale} บาท`
+    );
   }
   if (mode === 1) {
     const cost = pick([100, 200, 300, 400, 500, 800]);
     const pct = pick([10, 20, 25, 30]);
     const sell = cost + (cost * pct) / 100;
-    return {
+    const { correctStr, distractors } = buildNumericChoices(sell, 'บาท');
+    return buildChoiceQuestion(
       id,
-      mechanic: 'numeric',
-      prompt: `ซื้อของมาราคาทุน ${cost} บาท ขายได้กำไร ${pct}% ขายไปในราคากี่บาท?`,
-      numericAnswer: sell,
-      unit: 'บาท',
-      explanation: `กำไร ${(cost * pct) / 100} บาท ดังนั้นราคาขาย = ${cost} + ${(cost * pct) / 100} = ${sell} บาท`,
-    };
+      `ซื้อของมาราคาทุน ${cost} บาท ขายได้กำไร ${pct}% ขายไปในราคากี่บาท?`,
+      correctStr,
+      distractors,
+      `กำไร ${(cost * pct) / 100} บาท ดังนั้นราคาขาย = ${cost} + ${(cost * pct) / 100} = ${sell} บาท`
+    );
   }
   const total = pick([40, 50, 80, 100, 200]);
   const pct = pick([15, 20, 25, 35, 45, 60]);
@@ -315,7 +351,7 @@ function genRat3(id: string, index: number): Question {
     `${part} คิดเป็นกี่เปอร์เซ็นต์ของ ${total}?`,
     `${pct}%`,
     [`${pct + 5}%`, `${Math.max(5, pct - 5)}%`, `${pct + 10}%`],
-    `(${part} / ${total}) × 100 = ${pct}%`
+    `(${part}/${total}) × 100 = ${pct}%`
   );
 }
 
@@ -327,26 +363,26 @@ function genRat4(id: string, index: number): Question {
     const d2 = pick([10, 25]);
     const after1 = base * (1 - d1 / 100);
     const after2 = after1 * (1 - d2 / 100);
-    return {
+    const { correctStr, distractors } = buildNumericChoices(after2, 'บาท');
+    return buildChoiceQuestion(
       id,
-      mechanic: 'numeric',
-      prompt: `สินค้าป้ายราคา ${base.toLocaleString('en-US')} บาท ลด ${d1}% แล้วลดเพิ่มอีก ${d2}% จากราคาที่ลดแล้ว เหลือกี่บาท?`,
-      numericAnswer: after2,
-      unit: 'บาท',
-      explanation: `ลดครั้งแรกเหลือ ${after1} บาท ลดครั้งที่สองอีก ${d2}% เหลือ ${after2} บาท`,
-    };
+      `สินค้าป้ายราคา ${base.toLocaleString('en-US')} บาท ลด ${d1}% แล้วลดเพิ่มอีก ${d2}% จากราคาที่ลดแล้ว เหลือกี่บาท?`,
+      correctStr,
+      distractors,
+      `ลดครั้งแรกเหลือ ${after1} บาท ลดครั้งที่สองอีก ${d2}% เหลือ ${after2} บาท`
+    );
   }
   const cost = pick([400, 500, 600, 800, 1000]);
   const pct = pick([20, 25, 30]);
   const sell = cost * (1 + pct / 100);
-  return {
+  const { correctStr, distractors } = buildNumericChoices(cost, 'บาท');
+  return buildChoiceQuestion(
     id,
-    mechanic: 'numeric',
-    prompt: `ขายสินค้าไป ${sell} บาท ได้กำไร ${pct}% ราคาทุนของสินค้านี้คือกี่บาท?`,
-    numericAnswer: cost,
-    unit: 'บาท',
-    explanation: `ขายได้ ${100 + pct}% ของทุน = ${sell} บาท → ทุน 100% = (${sell} × 100) / ${100 + pct} = ${cost} บาท`,
-  };
+    `ขายสินค้าไป ${sell} บาท ได้กำไร ${pct}% ราคาทุนของสินค้านี้คือกี่บาท?`,
+    correctStr,
+    distractors,
+    `ขายได้ ${100 + pct}% ของทุน = ${sell} บาท → ทุน = (${sell} × 100)/${100 + pct} = ${cost} บาท`
+  );
 }
 
 // ---------- Chapter 3: กราฟและความสัมพันธ์เชิงเส้น ----------
@@ -387,13 +423,14 @@ function genGr2(id: string, index: number): Question {
   const x = randInt(-2, 3);
   const y = m * x + c;
   const cStr = c === 0 ? '' : c > 0 ? ` + ${c}` : ` - ${Math.abs(c)}`;
-  return {
+  const { correctStr, distractors } = buildNumericChoices(y);
+  return buildChoiceQuestion(
     id,
-    mechanic: 'numeric',
-    prompt: `สมการเชิงเส้น y = ${m === 1 ? '' : m === -1 ? '-' : m}x${cStr} เมื่อ x = ${x} ค่า y เท่ากับเท่าใด?`,
-    numericAnswer: y,
-    explanation: `แทนค่า x = ${x} จะได้ y = ${m}(${x})${cStr} = ${y}`,
-  };
+    `สมการเชิงเส้น y = ${m === 1 ? '' : m === -1 ? '-' : m}x${cStr} เมื่อ x = ${x} ค่า y เท่ากับข้อใด?`,
+    `y = ${correctStr}`,
+    distractors.map((d) => `y = ${d}`),
+    `แทนค่า x = ${x} จะได้ y = ${m}(${x})${cStr} = ${y}`
+  );
 }
 
 function genGr3(id: string): Question {
@@ -432,14 +469,14 @@ function genGr4(id: string, index: number): Question {
   const base = pick([0, 20, 35, 50]);
   const hrs = randInt(2, 6);
   const total = rate * hrs + base;
-  return {
+  const { correctStr, distractors } = buildNumericChoices(total, 'บาท');
+  return buildChoiceQuestion(
     id,
-    mechanic: 'numeric',
-    prompt: `ค่าบริการจอดรถมีค่าแรกเข้า ${base} บาท บวกชั่วโมงละ ${rate} บาท หากจอด ${hrs} ชั่วโมง ต้องจ่ายกี่บาท?`,
-    numericAnswer: total,
-    unit: 'บาท',
-    explanation: `จากสมการ y = ${rate}x + ${base} แทน x = ${hrs} ได้ ${rate}(${hrs}) + ${base} = ${total} บาท`,
-  };
+    `ค่าบริการจอดรถมีค่าแรกเข้า ${base} บาท บวกชั่วโมงละ ${rate} บาท หากจอด ${hrs} ชั่วโมง ต้องจ่ายกี่บาท?`,
+    correctStr,
+    distractors,
+    `จากสมการ y = ${rate}x + ${base} แทน x = ${hrs} ได้ ${rate}(${hrs}) + ${base} = ${total} บาท`
+  );
 }
 
 // ---------- Chapter 4: สถิติ (1) ----------
@@ -470,17 +507,19 @@ function genSt1(id: string, index: number): Question {
     raw.push(randInt(1, 5));
   }
   const freq = raw.filter((v) => v === target).length;
-  return {
+  const { correctStr, distractors } = buildNumericChoices(freq, 'ครั้ง');
+  return buildChoiceQuestion(
     id,
-    mechanic: 'numeric',
-    prompt: `จากข้อมูลคะแนน: ${raw.join(', ')} ความถี่ของคะแนน ${target} มีค่าเท่าใด?`,
-    numericAnswer: freq,
-    explanation: `นับจำนวนครั้งที่เลข ${target} ปรากฏในชุดข้อมูล ได้ทั้งหมด ${freq} ครั้ง`,
-  };
+    `จากข้อมูลคะแนน: ${raw.join(', ')} ความถี่ของคะแนน ${target} มีค่าเท่าใด?`,
+    correctStr,
+    distractors,
+    `นับจำนวนครั้งที่เลข ${target} ปรากฏในชุดข้อมูล ได้ทั้งหมด ${freq} ครั้ง`
+  );
 }
 
 function genSt2(id: string, index: number): Question {
   const isLine = index % 2 === 1;
+  const unit = isLine ? 'ชิ้น' : 'คน';
   const labels = isLine
     ? ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.']
     : ['ห้อง 1/1', 'ห้อง 1/2', 'ห้อง 1/3', 'ห้อง 1/4'];
@@ -491,37 +530,41 @@ function genSt2(id: string, index: number): Question {
 
   if (index % 3 === 0) {
     const sum = values.reduce((a, b) => a + b, 0);
+    const { correctStr, distractors } = buildNumericChoices(sum, unit);
+    const options = shuffle([correctStr, ...distractors]);
     return {
       id,
       mechanic: 'chart-analysis',
       prompt: 'จากแผนภูมิ ผลรวมของข้อมูลทั้งหมดมีค่าเท่าใด?',
-      unit: isLine ? 'ชิ้น' : 'คน',
       chartData: {
         chartType: isLine ? 'line' : 'bar',
         title: isLine ? 'ยอดขายสินค้ารายเดือน' : 'จำนวนนักเรียนแต่ละห้อง',
-        unit: isLine ? 'ชิ้น' : 'คน',
+        unit,
         data: labels.map((l, i) => ({ label: l, value: values[i] })),
-        inputType: 'numeric',
-        answer: sum,
+        inputType: 'choice',
+        options,
+        answer: correctStr,
       },
-      explanation: `นำค่าทั้งหมดมาบวกกัน: ${values.join(' + ')} = ${sum}`,
+      explanation: `นำค่าทั้งหมดมาบวกกัน: ${values.join(' + ')} = ${sum} ${unit}`,
     };
   }
 
+  const { correctStr, distractors } = buildNumericChoices(diff, unit);
+  const options = shuffle([correctStr, ...distractors]);
   return {
     id,
     mechanic: 'chart-analysis',
     prompt: 'จากแผนภูมิ ค่าสูงสุดและค่าต่ำสุดต่างกันอยู่เท่าใด?',
-    unit: isLine ? 'ชิ้น' : 'คน',
     chartData: {
       chartType: isLine ? 'line' : 'bar',
       title: isLine ? 'ยอดขายสินค้ารายเดือน' : 'จำนวนนักเรียนแต่ละห้อง',
-      unit: isLine ? 'ชิ้น' : 'คน',
+      unit,
       data: labels.map((l, i) => ({ label: l, value: values[i] })),
-      inputType: 'numeric',
-      answer: diff,
+      inputType: 'choice',
+      options,
+      answer: correctStr,
     },
-    explanation: `ค่าสูงสุดคือ ${maxVal} และค่าต่ำสุดคือ ${minVal} ต่างกัน ${maxVal} - ${minVal} = ${diff}`,
+    explanation: `ค่าสูงสุดคือ ${maxVal} และค่าต่ำสุดคือ ${minVal} ต่างกัน ${maxVal} - ${minVal} = ${diff} ${unit}`,
   };
 }
 
@@ -538,20 +581,22 @@ function genSt3(id: string): Question {
   const colors = ['#38bdf8', '#34d399', '#fbbf24', '#f472b6'];
   const targetIdx = randInt(0, 3);
   const ans = (totalPeople * pcts[targetIdx]) / 100;
+  const { correctStr, distractors } = buildNumericChoices(ans, 'คน');
+  const options = shuffle([correctStr, ...distractors]);
   return {
     id,
     mechanic: 'chart-analysis',
     prompt: `แผนภูมิรูปวงกลมแสดงวิชาที่นักเรียน ${totalPeople} คนชอบมากที่สุด มีผู้ชอบวิชา "${labels[targetIdx]}" กี่คน?`,
-    unit: 'คน',
     chartData: {
       chartType: 'pie',
       title: 'วิชาที่นักเรียนชอบ',
       unit: '%',
       data: labels.map((l, i) => ({ label: l, value: pcts[i], color: colors[i] })),
-      inputType: 'numeric',
-      answer: ans,
+      inputType: 'choice',
+      options,
+      answer: correctStr,
     },
-    explanation: `${pcts[targetIdx]}% ของ ${totalPeople} คน = (${pcts[targetIdx]} / 100) × ${totalPeople} = ${ans} คน`,
+    explanation: `${pcts[targetIdx]}% ของ ${totalPeople} คน = (${pcts[targetIdx]}/100) × ${totalPeople} = ${ans} คน`,
   };
 }
 
