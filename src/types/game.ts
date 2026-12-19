@@ -67,7 +67,7 @@ export interface Question {
 export interface StageConfig {
   id: string;
   chapterId: ChapterId;
-  stageNumber: 1 | 2 | 3 | 4;
+  stageNumber: number;
   title: string;
   subtitle: string;
   isBoss: boolean;

@@ -46,10 +46,15 @@ function buildChoiceQuestion(
   };
 }
 
-function buildNumericChoices(correct: number, unit = ''): { correctStr: string; distractors: string[] } {
+function buildNumericChoices(
+  correct: number,
+  unit = '',
+  allowNegative = false
+): { correctStr: string; distractors: string[] } {
   const suffix = unit ? ` ${unit}` : '';
   const fmt = (n: number) => `${n.toLocaleString('en-US')}${suffix}`;
   const candidates = shuffle([
+    -correct,
     correct + 1,
     correct - 1,
     correct + 2,
@@ -57,9 +62,10 @@ function buildNumericChoices(correct: number, unit = ''): { correctStr: string; 
     correct + 5,
     correct - 5,
     correct + 10,
+    correct - 10,
     correct * 2,
     Math.round(correct / 2),
-  ]).filter((v) => v !== correct && (correct >= 0 ? v >= 0 : true));
+  ]).filter((v) => v !== correct && (allowNegative || correct < 0 ? true : v >= 0));
   const unique: number[] = [];
   for (const c of candidates) {
     if (!unique.includes(c)) unique.push(c);
@@ -74,6 +80,33 @@ function buildNumericChoices(correct: number, unit = ''): { correctStr: string; 
     correctStr: fmt(correct),
     distractors: unique.map(fmt),
   };
+}
+
+function randNonZero(min: number, max: number): number {
+  let n = randInt(min, max);
+  while (n === 0) n = randInt(min, max);
+  return n;
+}
+
+function formatSignOp(op: '+' | '-', val: number): { expr: string; effectiveDelta: number; ruleHint: string } {
+  if (op === '+') {
+    if (val < 0) {
+      return {
+        expr: `+ (${val})`,
+        effectiveDelta: val,
+        ruleHint: `บวกชนลบเป็นลบ (${val})`,
+      };
+    }
+    return { expr: `+ ${val}`, effectiveDelta: val, ruleHint: `+ ${val}` };
+  }
+  if (val < 0) {
+    return {
+      expr: `- (${val})`,
+      effectiveDelta: -val,
+      ruleHint: `ลบชนลบเป็นบวก (+${-val})`,
+    };
+  }
+  return { expr: `- ${val}`, effectiveDelta: -val, ruleHint: `- ${val}` };
 }
 
 function gcd(a: number, b: number): number {
@@ -113,44 +146,52 @@ function genEq1(id: string): Question {
 function genEq2(id: string, index: number): Question {
   const mode = index % 3;
   if (mode === 0) {
-    const a = randInt(2, 6);
-    const x = randInt(-6, 12);
-    const b = randInt(1, 15);
-    const c = a * x + b;
-    const { correctStr, distractors } = buildNumericChoices(x);
-    return buildChoiceQuestion(
-      id,
-      `แก้สมการ: ${a}x + ${b} = ${c} ค่า x เท่ากับข้อใด?`,
-      `x = ${correctStr}`,
-      distractors.map((d) => `x = ${d}`),
-      `ย้าย +${b} ไปลบได้ ${a}x = ${c - b} จากนั้นหารด้วย ${a} จะได้ x = ${x}`
-    );
+    const a = pick([-5, -4, -3, -2, 2, 3, 4, 5, 6]);
+    const x = randNonZero(-9, 9);
+    const b = randNonZero(-35, 35);
+    const op = pick(['+', '-'] as const);
+    const { expr, effectiveDelta, ruleHint } = formatSignOp(op, b);
+    const rhs = a * x + effectiveDelta;
+    if (Math.abs(rhs) <= 99) {
+      const { correctStr, distractors } = buildNumericChoices(x, '', true);
+      return buildChoiceQuestion(
+        id,
+        `แก้สมการ: ${a}x ${expr} = ${rhs} ค่า x เท่ากับข้อใด?`,
+        `x = ${correctStr}`,
+        distractors.map((d) => `x = ${d}`),
+        `ใช้กฎเครื่องหมาย ${ruleHint} → ${a}x = ${rhs - effectiveDelta} จากนั้นหารด้วย ${a} จะได้ x = ${x}`
+      );
+    }
   }
   if (mode === 1) {
     const a = randInt(2, 6);
-    const x = randInt(2, 14);
-    const b = randInt(2, 12);
-    const c = a * x - b;
-    const { correctStr, distractors } = buildNumericChoices(x);
+    const x = randNonZero(-12, 12);
+    const b = randInt(10, 45);
+    const useNeg = index % 2 === 1;
+    const { expr, effectiveDelta, ruleHint } = formatSignOp(useNeg ? '-' : '+', -b);
+    const rhs = a * x + effectiveDelta;
+    const { correctStr, distractors } = buildNumericChoices(x, '', true);
     return buildChoiceQuestion(
       id,
-      `แก้สมการ: ${a}x - ${b} = ${c} ค่า x เท่ากับข้อใด?`,
+      `แก้สมการ: ${a}x ${expr} = ${rhs} ค่า x เท่ากับข้อใด?`,
       `x = ${correctStr}`,
       distractors.map((d) => `x = ${d}`),
-      `ย้าย -${b} ไปบวกได้ ${a}x = ${c + b} จากนั้นหารด้วย ${a} จะได้ x = ${x}`
+      `จาก ${ruleHint} จะได้ ${a}x = ${rhs - effectiveDelta} หารด้วย ${a} ได้ x = ${x}`
     );
   }
   const d = randInt(2, 6);
-  const q = randInt(2, 9);
+  const q = randNonZero(-8, 8);
   const x = d * q;
-  const k = randInt(1, 8);
-  const rhs = q + k;
+  const k = randNonZero(-20, 20);
+  const op = pick(['+', '-'] as const);
+  const { expr, effectiveDelta, ruleHint } = formatSignOp(op, k);
+  const rhs = q + effectiveDelta;
   return buildChoiceQuestion(
     id,
-    `แก้สมการ: x/${d} + ${k} = ${rhs}`,
+    `แก้สมการ: x/${d} ${expr} = ${rhs}`,
     `x = ${x}`,
-    [`x = ${x + d}`, `x = ${Math.max(1, x - d)}`, `x = ${q}`],
-    `ย้าย +${k} ไปลบได้ x/${d} = ${q} แล้วคูณด้วย ${d} จะได้ x = ${x}`
+    [`x = ${-x}`, `x = ${x + d}`, `x = ${q}`],
+    `จาก ${ruleHint} จะได้ x/${d} = ${q} แล้วคูณด้วย ${d} จะได้ x = ${x}`
   );
 }
 
@@ -222,6 +263,41 @@ function genEq4(id: string, index: number): Question {
     `${n + 2}`,
     [`${n}`, `${n + 1}`, `${n + 3}`],
     `x + (x+1) + (x+2) = ${sum} → 3x + 3 = ${sum} → x = ${n} ดังนั้นจำนวนมากที่สุดคือ ${n + 2}`
+  );
+}
+
+function genEq5(id: string, index: number): Question {
+  const a = pick([-6, -5, -4, -3, -2, 2, 3, 4, 5, 6, 7]);
+  const x = randNonZero(-9, 9);
+  const ax = a * x;
+
+  if (index < 9) {
+    const { correctStr, distractors } = buildNumericChoices(ax, '', true);
+    return buildChoiceQuestion(
+      id,
+      `ข้อ ${index + 1}: จงหาค่า ${a}x เมื่อ x = ${x}`,
+      correctStr,
+      distractors,
+      `แทนค่า x = ${x} จะได้ ${a}(${x}) = ${ax}`
+    );
+  }
+
+  let c = randNonZero(-45, 45);
+  const op = pick(['+', '-'] as const);
+  let { expr, effectiveDelta, ruleHint } = formatSignOp(op, c);
+  let ans = ax + effectiveDelta;
+  if (Math.abs(ans) > 99) {
+    c = randNonZero(-20, 20);
+    ({ expr, effectiveDelta, ruleHint } = formatSignOp(op, c));
+    ans = ax + effectiveDelta;
+  }
+  const { correctStr, distractors } = buildNumericChoices(ans, '', true);
+  return buildChoiceQuestion(
+    id,
+    `ข้อ ${index + 1} (ระดับยากขึ้น): จงหาค่า ${a}x ${expr} เมื่อ x = ${x}`,
+    correctStr,
+    distractors,
+    `แทนค่า x = ${x} ได้ ${a}(${x}) = ${ax} และ ${ruleHint} → ${ax} ${effectiveDelta >= 0 ? `+ ${effectiveDelta}` : `- ${Math.abs(effectiveDelta)}`} = ${ans}`
   );
 }
 
@@ -612,6 +688,7 @@ const GENERATORS: Record<string, (id: string, index: number) => Question> = {
   'eq-2': genEq2,
   'eq-3': genEq3,
   'eq-4': genEq4,
+  'eq-5': genEq5,
   'rat-1': genRat1,
   'rat-2': genRat2,
   'rat-3': genRat3,
