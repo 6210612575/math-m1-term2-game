@@ -103,12 +103,13 @@ export function getDefaultPerQuestionSec(stage: Pick<StageConfig, 'isBoss'>): nu
 export function getEffectiveStageConfig(
   stage: Pick<StageConfig, 'id' | 'isBoss' | 'questions'>,
   progress: PlayerProgress
-): { timeLimitSec: number; questionCount: number } {
+): { timeLimitSec: number; questionCount: number; unlimitedQuestions: boolean } {
   const custom = progress.customSettings?.[stage.id];
   const defaultSec = getDefaultPerQuestionSec(stage);
   return {
     timeLimitSec: clampTimeLimit(custom?.timeLimitSec, defaultSec),
     questionCount: clampQuestionCount(custom?.questionCount, stage.questions.length),
+    unlimitedQuestions: Boolean(custom?.unlimitedQuestions),
   };
 }
 
@@ -127,6 +128,10 @@ export function updateStageSettings(
       settings.questionCount !== undefined
         ? clampQuestionCount(settings.questionCount, 5)
         : prev.questionCount,
+    unlimitedQuestions:
+      settings.unlimitedQuestions !== undefined
+        ? settings.unlimitedQuestions
+        : prev.unlimitedQuestions,
   };
   return persist({
     ...current,

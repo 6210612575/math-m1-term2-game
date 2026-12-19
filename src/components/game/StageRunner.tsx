@@ -15,7 +15,7 @@ import {
   saveStageResult,
   updateStageSettings,
 } from '../../engine/storage';
-import { generateStageQuestions } from '../../engine/questionGenerators';
+import { generateNextQuestion, generateStageQuestions } from '../../engine/questionGenerators';
 import { TimerBar } from './TimerBar';
 import { BossHpBar } from './BossHpBar';
 import { QuickBriefing } from './QuickBriefing';
@@ -59,12 +59,16 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
   const activeProgress = progress ?? loadProgress();
   const effective = getEffectiveStageConfig(stage, activeProgress);
   const isTeacherMode = Boolean(activeProgress.teacherMode);
+  const isUnlimited = effective.unlimitedQuestions;
 
   const [phase, setPhase] = useState<Phase>(isTeacherMode ? 'briefing' : 'playing');
   const [activeQuestions, setActiveQuestions] = useState<Question[]>(() =>
-    generateStageQuestions(stage.id, effective.questionCount, stage.questions)
+    isUnlimited
+      ? [generateNextQuestion(stage.id, 0, stage.questions)]
+      : generateStageQuestions(stage.id, effective.questionCount, stage.questions)
   );
   const [questionIndex, setQuestionIndex] = useState(0);
+  const [answeredCount, setAnsweredCount] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [combo, setCombo] = useState(0);
   const [maxCombo, setMaxCombo] = useState(0);
@@ -92,13 +96,14 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
     finalCorrect: number,
     finalMaxCombo: number,
     isTimedOut: boolean,
-    remainingSec: number
+    remainingSec: number,
+    overrideTotal?: number
   ) => {
     if (finishedRef.current) return;
     finishedRef.current = true;
     clearPendingTimeout();
 
-    const totalQuestions = activeQuestions.length;
+    const totalQuestions = overrideTotal ?? activeQuestions.length;
     const stars = calculateStars(finalCorrect, totalQuestions, isTimedOut);
     const safeRemaining = isTimedOut ? 0 : Math.max(0, remainingSec);
     const score = calculateScore({
@@ -126,9 +131,33 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
     setPhase('result');
   };
 
+  const advanceOrFinish = (nextCorrect: number, nextMaxCombo: number, nextAnswered: number) => {
+    if (isUnlimited) {
+      const nextIdx = questionIndex + 1;
+      setActiveQuestions((prev) => [
+        ...prev,
+        generateNextQuestion(stage.id, nextIdx, stage.questions),
+      ]);
+      setQuestionIndex(nextIdx);
+      reset(effective.timeLimitSec);
+      start();
+      return;
+    }
+
+    if (questionIndex + 1 >= activeQuestions.length) {
+      finishStage(nextCorrect, nextMaxCombo, false, totalSavedTimeRef.current, nextAnswered);
+    } else {
+      setQuestionIndex((prev) => prev + 1);
+      reset(effective.timeLimitSec);
+      start();
+    }
+  };
+
   const handleTimeout = () => {
     if (feedback !== null || finishedRef.current || !currentQuestion) return;
     pause();
+    const nextAnswered = answeredCount + 1;
+    setAnsweredCount(nextAnswered);
     setCombo(0);
     setFeedback({
       isCorrect: false,
@@ -138,14 +167,7 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
     timeoutRef.current = window.setTimeout(() => {
       timeoutRef.current = null;
       setFeedback(null);
-
-      if (questionIndex + 1 >= activeQuestions.length) {
-        finishStage(correctCount, maxCombo, false, totalSavedTimeRef.current);
-      } else {
-        setQuestionIndex((prev) => prev + 1);
-        reset(effective.timeLimitSec);
-        start();
-      }
+      advanceOrFinish(correctCount, maxCombo, nextAnswered);
     }, 1100);
   };
 
@@ -162,12 +184,21 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const resetRunState = (nextTime = effective.timeLimitSec, nextCount = effective.questionCount) => {
+  const resetRunState = (
+    nextTime = effective.timeLimitSec,
+    nextCount = effective.questionCount,
+    nextUnlimited = isUnlimited
+  ) => {
     clearPendingTimeout();
     finishedRef.current = false;
     totalSavedTimeRef.current = 0;
-    setActiveQuestions(generateStageQuestions(stage.id, nextCount, stage.questions));
+    setActiveQuestions(
+      nextUnlimited
+        ? [generateNextQuestion(stage.id, 0, stage.questions)]
+        : generateStageQuestions(stage.id, nextCount, stage.questions)
+    );
     setQuestionIndex(0);
+    setAnsweredCount(0);
     setCorrectCount(0);
     setCombo(0);
     setMaxCombo(0);
@@ -216,7 +247,9 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
     const nextCorrect = isCorrect ? correctCount + 1 : correctCount;
     const nextCombo = isCorrect ? combo + 1 : 0;
     const nextMaxCombo = Math.max(maxCombo, nextCombo);
+    const nextAnswered = answeredCount + 1;
 
+    setAnsweredCount(nextAnswered);
     setCorrectCount(nextCorrect);
     setCombo(nextCombo);
     setMaxCombo(nextMaxCombo);
@@ -232,14 +265,7 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
     timeoutRef.current = window.setTimeout(() => {
       timeoutRef.current = null;
       setFeedback(null);
-
-      if (questionIndex + 1 >= activeQuestions.length) {
-        finishStage(nextCorrect, nextMaxCombo, false, totalSavedTimeRef.current);
-      } else {
-        setQuestionIndex((prev) => prev + 1);
-        reset(effective.timeLimitSec);
-        start();
-      }
+      advanceOrFinish(nextCorrect, nextMaxCombo, nextAnswered);
     }, 1100);
   };
 
@@ -306,22 +332,24 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
           bossName={stage.bossName}
           timeLimitSec={effective.timeLimitSec}
           questionCount={effective.questionCount}
+          unlimitedQuestions={effective.unlimitedQuestions}
           defaultTimeLimitSec={getDefaultPerQuestionSec(stage)}
           defaultQuestionCount={stage.questions.length}
           hasCustomSettings={Boolean(activeProgress.customSettings?.[stage.id])}
           briefing={stage.briefing}
-          onUpdateSettings={(nextTime, nextCount) => {
+          onUpdateSettings={(nextTime, nextCount, nextUnlimited) => {
             const updated = updateStageSettings(stage.id, {
               timeLimitSec: nextTime,
               questionCount: nextCount,
+              unlimitedQuestions: nextUnlimited,
             });
             onProgressUpdated(updated);
-            reset(nextTime);
+            resetRunState(nextTime, nextCount, nextUnlimited);
           }}
           onResetSettings={() => {
             const updated = resetStageSettings(stage.id);
             onProgressUpdated(updated);
-            reset(getDefaultPerQuestionSec(stage));
+            resetRunState(getDefaultPerQuestionSec(stage), stage.questions.length, false);
           }}
           onStart={handleStart}
           onBack={onExit}
@@ -338,7 +366,7 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
           stars={finalResult.stars}
           score={finalResult.score}
           correctCount={finalResult.correctCount}
-          totalQuestions={activeQuestions.length}
+          totalQuestions={isUnlimited ? Math.max(1, answeredCount) : activeQuestions.length}
           timedOut={finalResult.timedOut}
           onRetry={handleRetry}
           onReviewBriefing={isTeacherMode ? handleReviewBriefing : undefined}
@@ -369,16 +397,35 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
                 Combo x{combo}
               </span>
             )}
+            {isUnlimited && (
+              <button
+                type="button"
+                onClick={() => {
+                  pause();
+                  finishStage(
+                    correctCount,
+                    maxCombo,
+                    false,
+                    totalSavedTimeRef.current,
+                    Math.max(1, answeredCount)
+                  );
+                }}
+                className="rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3.5 py-1 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/30"
+              >
+                จบและสรุปผล
+              </button>
+            )}
             <span className="rounded-full border border-sky-500/30 bg-sky-500/15 px-3.5 py-1 text-sm font-bold text-sky-300 tabular-nums">
-              ข้อ {Math.min(questionIndex + 1, activeQuestions.length)} /{' '}
-              {activeQuestions.length}
+              {isUnlimited
+                ? `ข้อที่ ${questionIndex + 1} • ∞`
+                : `ข้อ ${Math.min(questionIndex + 1, activeQuestions.length)} / ${activeQuestions.length}`}
             </span>
           </div>
         </div>
 
         <TimerBar timeLeft={timeLeft} totalTime={effective.timeLimitSec} />
 
-        {stage.isBoss && (
+        {stage.isBoss && !isUnlimited && (
           <BossHpBar
             bossName={stage.bossName ?? stage.title}
             currentHp={Math.max(0, activeQuestions.length - correctCount)}

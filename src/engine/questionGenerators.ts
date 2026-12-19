@@ -703,6 +703,21 @@ const GENERATORS: Record<string, (id: string, index: number) => Question> = {
   'st-4': genSt4,
 };
 
+export function generateNextQuestion(
+  stageId: string,
+  index: number,
+  fallbackQuestions: Question[] = []
+): Question {
+  const generator = GENERATORS[stageId];
+  if (!generator) {
+    const fb = fallbackQuestions[index % Math.max(1, fallbackQuestions.length)];
+    return fb
+      ? { ...fb, id: `${stageId}-fb-${Date.now()}-${index}` }
+      : genEq5(`${stageId}-gen-${Date.now()}-${index}`, index);
+  }
+  return generator(`${stageId}-gen-${Date.now()}-${index}`, index);
+}
+
 export function generateStageQuestions(
   stageId: string,
   count: number,

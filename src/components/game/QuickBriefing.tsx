@@ -20,11 +20,12 @@ export interface QuickBriefingProps {
   bossName?: string;
   timeLimitSec: number;
   questionCount?: number;
+  unlimitedQuestions?: boolean;
   defaultTimeLimitSec?: number;
   defaultQuestionCount?: number;
   hasCustomSettings?: boolean;
   briefing: BriefingCard;
-  onUpdateSettings?: (timeLimitSec: number, questionCount: number) => void;
+  onUpdateSettings?: (timeLimitSec: number, questionCount: number, unlimitedQuestions: boolean) => void;
   onResetSettings?: () => void;
   onStart: () => void;
   onBack: () => void;
@@ -36,6 +37,7 @@ export const QuickBriefing: React.FC<QuickBriefingProps> = ({
   bossName,
   timeLimitSec,
   questionCount = 5,
+  unlimitedQuestions = false,
   defaultTimeLimitSec,
   defaultQuestionCount,
   hasCustomSettings = false,
@@ -48,11 +50,13 @@ export const QuickBriefing: React.FC<QuickBriefingProps> = ({
   const [showSettings, setShowSettings] = useState(false);
   const [draftTime, setDraftTime] = useState(String(timeLimitSec));
   const [draftCount, setDraftCount] = useState(String(questionCount));
+  const [draftUnlimited, setDraftUnlimited] = useState(unlimitedQuestions);
 
   useEffect(() => {
     setDraftTime(String(timeLimitSec));
     setDraftCount(String(questionCount));
-  }, [timeLimitSec, questionCount]);
+    setDraftUnlimited(unlimitedQuestions);
+  }, [timeLimitSec, questionCount, unlimitedQuestions]);
 
   const handleApplySettings = (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,7 +69,7 @@ export const QuickBriefing: React.FC<QuickBriefingProps> = ({
     const nextCount = Number.isFinite(parsedCount)
       ? Math.max(1, Math.min(30, Math.round(parsedCount)))
       : questionCount;
-    onUpdateSettings(nextTime, nextCount);
+    onUpdateSettings(nextTime, nextCount, draftUnlimited);
     setShowSettings(false);
   };
   return (
@@ -86,7 +90,7 @@ export const QuickBriefing: React.FC<QuickBriefingProps> = ({
             <span>{timeLimitSec} วิ/ข้อ</span>
             <span className="text-amber-500/50">•</span>
             <Hash className="h-4 w-4" aria-hidden="true" />
-            <span>{questionCount} ข้อ</span>
+            <span>{unlimitedQuestions ? 'ไม่จำกัดข้อ (∞)' : `${questionCount} ข้อ`}</span>
           </div>
           {onUpdateSettings && (
             <button
@@ -142,12 +146,22 @@ export const QuickBriefing: React.FC<QuickBriefingProps> = ({
                 type="number"
                 min={1}
                 max={30}
+                disabled={draftUnlimited}
                 value={draftCount}
                 onChange={(e) => setDraftCount(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-semibold text-white focus:border-sky-400 focus:outline-none"
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40 focus:border-sky-400 focus:outline-none"
               />
             </label>
           </div>
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-emerald-300">
+            <input
+              type="checkbox"
+              checked={draftUnlimited}
+              onChange={(e) => setDraftUnlimited(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-600 accent-emerald-500"
+            />
+            ทำไปเรื่อยๆ (ไม่จำกัดข้อ ∞)
+          </label>
           <div className="flex justify-end gap-2">
             <button
               type="button"

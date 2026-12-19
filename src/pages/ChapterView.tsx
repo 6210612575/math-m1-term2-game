@@ -37,6 +37,7 @@ export const ChapterView: React.FC<ChapterViewProps> = ({
   const [editingStageId, setEditingStageId] = useState<string | null>(null);
   const [draftTime, setDraftTime] = useState('');
   const [draftCount, setDraftCount] = useState('');
+  const [draftUnlimited, setDraftUnlimited] = useState(false);
 
   const chapterStars = chapter.stages.reduce(
     (sum, stage) => sum + (progress.stages[stage.id]?.stars ?? 0),
@@ -137,7 +138,8 @@ export const ChapterView: React.FC<ChapterViewProps> = ({
 
                     <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-400">
                       <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                      {effective.timeLimitSec} วิ/ข้อ • {effective.questionCount} ข้อ
+                      {effective.timeLimitSec} วิ/ข้อ •{' '}
+                      {effective.unlimitedQuestions ? 'ไม่จำกัดข้อ (∞)' : `${effective.questionCount} ข้อ`}
                       {hasCustom && (
                         <span className="ml-1 rounded-full bg-sky-500/20 px-2 py-0.5 text-[11px] font-semibold text-sky-300">
                           กำหนดเอง
@@ -220,6 +222,7 @@ export const ChapterView: React.FC<ChapterViewProps> = ({
                             setEditingStageId(stage.id);
                             setDraftTime(String(effective.timeLimitSec));
                             setDraftCount(String(effective.questionCount));
+                            setDraftUnlimited(effective.unlimitedQuestions);
                           }
                         }}
                         className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-sky-400 hover:text-sky-300"
@@ -274,6 +277,7 @@ export const ChapterView: React.FC<ChapterViewProps> = ({
                     const updated = updateStageSettings(stage.id, {
                       timeLimitSec: Number.isFinite(t) ? t : effective.timeLimitSec,
                       questionCount: Number.isFinite(c) ? c : effective.questionCount,
+                      unlimitedQuestions: draftUnlimited,
                     });
                     onProgressUpdated(updated);
                     setEditingStageId(null);
@@ -316,12 +320,22 @@ export const ChapterView: React.FC<ChapterViewProps> = ({
                         type="number"
                         min={1}
                         max={30}
+                        disabled={draftUnlimited}
                         value={draftCount}
                         onChange={(e) => setDraftCount(e.target.value)}
-                        className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-semibold text-white focus:border-sky-400 focus:outline-none"
+                        className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40 focus:border-sky-400 focus:outline-none"
                       />
                     </label>
                   </div>
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-emerald-300">
+                    <input
+                      type="checkbox"
+                      checked={draftUnlimited}
+                      onChange={(e) => setDraftUnlimited(e.target.checked)}
+                      className="h-4 w-4 rounded border-slate-600 accent-emerald-500"
+                    />
+                    ทำไปเรื่อยๆ (ไม่จำกัดข้อ ∞)
+                  </label>
                   <div className="flex justify-end gap-2">
                     <button
                       type="button"

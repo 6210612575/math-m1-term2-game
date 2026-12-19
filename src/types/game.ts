@@ -98,6 +98,7 @@ export interface StageProgress {
 export interface StageCustomSettings {
   timeLimitSec?: number;
   questionCount?: number;
+  unlimitedQuestions?: boolean;
 }
 
 export interface PlayerProgress {
