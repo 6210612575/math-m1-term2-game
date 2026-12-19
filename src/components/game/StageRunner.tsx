@@ -390,9 +390,17 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
       {/* Active Question & Mechanic */}
       {currentQuestion && (
         <main className="rounded-3xl border border-slate-800 bg-slate-900/95 p-5 shadow-2xl sm:p-7">
-          <h2 className="mb-5 text-lg font-semibold leading-relaxed text-white sm:text-xl">
-            <MathText text={currentQuestion.prompt} />
-          </h2>
+          <div className="mb-6 rounded-2xl border border-sky-500/30 bg-slate-950/85 px-5 py-6 text-center shadow-inner sm:px-8 sm:py-8">
+            <h2
+              className={`font-bold tracking-tight text-white ${
+                currentQuestion.prompt.length <= 55
+                  ? 'text-2xl leading-snug sm:text-4xl'
+                  : 'text-xl leading-relaxed sm:text-2xl'
+              }`}
+            >
+              <MathText text={currentQuestion.prompt} />
+            </h2>
+          </div>
           {renderMechanic(currentQuestion)}
 
           {feedback && (

@@ -62,15 +62,15 @@ export const ChoiceMechanic: React.FC<ChoiceMechanicProps> = ({
             type="button"
             disabled={disabled}
             onClick={() => handleSelect(index)}
-            className={`group flex items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-left transition active:scale-[0.99] disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-sky-400 ${cardStyle}`}
+            className={`group flex items-center justify-between gap-3 rounded-2xl border px-4 py-4 text-left transition active:scale-[0.99] disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-sky-400 sm:px-5 sm:py-4 ${cardStyle}`}
           >
-            <span className="flex items-center gap-3">
+            <span className="flex items-center gap-3.5">
               <span
-                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-sm font-bold transition ${badgeStyle}`}
+                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base font-bold transition ${badgeStyle}`}
               >
                 {label}
               </span>
-              <span className="text-base font-medium leading-snug">
+              <span className="text-lg font-semibold leading-snug sm:text-xl">
                 <MathText text={option} />
               </span>
             </span>
