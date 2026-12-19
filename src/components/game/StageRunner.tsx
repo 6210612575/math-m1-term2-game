@@ -400,6 +400,19 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
                 Combo x{combo}
               </span>
             )}
+            {answeredCount > 0 && (
+              <span
+                className={`rounded-full border px-3 py-1 text-xs font-bold tabular-nums ${
+                  Math.round((correctCount / answeredCount) * 100) >= 80
+                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                    : Math.round((correctCount / answeredCount) * 100) >= 50
+                      ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+                      : 'border-rose-500/40 bg-rose-500/15 text-rose-300'
+                }`}
+              >
+                ทำแล้ว {answeredCount} ข้อ • ถูก {correctCount} ({Math.round((correctCount / answeredCount) * 100)}%)
+              </span>
+            )}
             {isUnlimited && (
               <button
                 type="button"
