@@ -723,7 +723,7 @@ export function generateStageQuestions(
   count: number,
   fallbackQuestions: Question[] = []
 ): Question[] {
-  const safeCount = Math.max(1, Math.min(30, Math.round(count)));
+  const safeCount = Math.max(1, Math.round(count));
   const generator = GENERATORS[stageId];
   if (!generator) {
     return fallbackQuestions.slice(0, safeCount);

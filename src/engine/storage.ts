@@ -93,7 +93,7 @@ export function clampTimeLimit(seconds: number | undefined, fallback: number): n
 
 export function clampQuestionCount(count: number | undefined, fallback: number): number {
   if (typeof count !== 'number' || !Number.isFinite(count)) return fallback;
-  return Math.max(1, Math.min(30, Math.round(count)));
+  return Math.max(1, Math.round(count));
 }
 
 export function getDefaultPerQuestionSec(stage: Pick<StageConfig, 'isBoss'>): number {

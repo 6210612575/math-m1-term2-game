@@ -315,11 +315,10 @@ export const ChapterView: React.FC<ChapterViewProps> = ({
                       />
                     </label>
                     <label className="space-y-1 text-xs text-slate-300">
-                      <span>จำนวนข้อที่สุ่ม (1–30 ข้อ)</span>
+                      <span>จำนวนข้อที่สุ่ม (1 ข้อขึ้นไป)</span>
                       <input
                         type="number"
                         min={1}
-                        max={30}
                         disabled={draftUnlimited}
                         value={draftCount}
                         onChange={(e) => setDraftCount(e.target.value)}
