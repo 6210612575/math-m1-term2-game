@@ -8,6 +8,7 @@ import {
   type ScoreBreakdown,
 } from '../../engine/scoring';
 import {
+  getDefaultPerQuestionSec,
   getEffectiveStageConfig,
   loadProgress,
   resetStageSettings,
@@ -72,6 +73,7 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
 
   const timeoutRef = useRef<number | null>(null);
   const finishedRef = useRef(false);
+  const totalSavedTimeRef = useRef(0);
 
   const clearPendingTimeout = () => {
     if (timeoutRef.current !== null) {
@@ -125,8 +127,26 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
   };
 
   const handleTimeout = () => {
+    if (feedback !== null || finishedRef.current || !currentQuestion) return;
     pause();
-    finishStage(correctCount, maxCombo, true, 0);
+    setCombo(0);
+    setFeedback({
+      isCorrect: false,
+      explanation: `หมดเวลาข้อนี้! ${currentQuestion.explanation}`,
+    });
+
+    timeoutRef.current = window.setTimeout(() => {
+      timeoutRef.current = null;
+      setFeedback(null);
+
+      if (questionIndex + 1 >= activeQuestions.length) {
+        finishStage(correctCount, maxCombo, false, totalSavedTimeRef.current);
+      } else {
+        setQuestionIndex((prev) => prev + 1);
+        reset(effective.timeLimitSec);
+        start();
+      }
+    }, 1100);
   };
 
   const { timeLeft, start, pause, reset } = useCountdown(
@@ -145,6 +165,7 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
   const resetRunState = (nextTime = effective.timeLimitSec, nextCount = effective.questionCount) => {
     clearPendingTimeout();
     finishedRef.current = false;
+    totalSavedTimeRef.current = 0;
     setActiveQuestions(generateStageQuestions(stage.id, nextCount, stage.questions));
     setQuestionIndex(0);
     setCorrectCount(0);
@@ -204,16 +225,19 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
       explanation: currentQuestion.explanation,
     });
 
-    const capturedTimeLeft = timeLeft;
+    if (isCorrect) {
+      totalSavedTimeRef.current += timeLeft;
+    }
 
     timeoutRef.current = window.setTimeout(() => {
       timeoutRef.current = null;
       setFeedback(null);
 
       if (questionIndex + 1 >= activeQuestions.length) {
-        finishStage(nextCorrect, nextMaxCombo, false, capturedTimeLeft);
+        finishStage(nextCorrect, nextMaxCombo, false, totalSavedTimeRef.current);
       } else {
         setQuestionIndex((prev) => prev + 1);
+        reset(effective.timeLimitSec);
         start();
       }
     }, 1100);
@@ -282,7 +306,7 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
           bossName={stage.bossName}
           timeLimitSec={effective.timeLimitSec}
           questionCount={effective.questionCount}
-          defaultTimeLimitSec={stage.timeLimitSec}
+          defaultTimeLimitSec={getDefaultPerQuestionSec(stage)}
           defaultQuestionCount={stage.questions.length}
           hasCustomSettings={Boolean(activeProgress.customSettings?.[stage.id])}
           briefing={stage.briefing}
@@ -297,7 +321,7 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
           onResetSettings={() => {
             const updated = resetStageSettings(stage.id);
             onProgressUpdated(updated);
-            reset(stage.timeLimitSec);
+            reset(getDefaultPerQuestionSec(stage));
           }}
           onStart={handleStart}
           onBack={onExit}

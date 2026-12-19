@@ -60,7 +60,7 @@ export const QuickBriefing: React.FC<QuickBriefingProps> = ({
     const parsedTime = Number(draftTime);
     const parsedCount = Number(draftCount);
     const nextTime = Number.isFinite(parsedTime)
-      ? Math.max(10, Math.min(3600, Math.round(parsedTime)))
+      ? Math.max(5, Math.min(300, Math.round(parsedTime)))
       : timeLimitSec;
     const nextCount = Number.isFinite(parsedCount)
       ? Math.max(1, Math.min(30, Math.round(parsedCount)))
@@ -83,7 +83,7 @@ export const QuickBriefing: React.FC<QuickBriefingProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1.5 text-sm font-semibold text-amber-300 tabular-nums">
             <Clock className="h-4 w-4" aria-hidden="true" />
-            <span>{timeLimitSec} วิ</span>
+            <span>{timeLimitSec} วิ/ข้อ</span>
             <span className="text-amber-500/50">•</span>
             <Hash className="h-4 w-4" aria-hidden="true" />
             <span>{questionCount} ข้อ</span>
@@ -120,17 +120,17 @@ export const QuickBriefing: React.FC<QuickBriefingProps> = ({
                 className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-amber-300"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                คืนค่าเริ่มต้น ({defaultTimeLimitSec ?? timeLimitSec} วิ / {defaultQuestionCount ?? questionCount} ข้อ)
+                คืนค่าเริ่มต้น ({defaultTimeLimitSec ?? timeLimitSec} วิ/ข้อ / {defaultQuestionCount ?? questionCount} ข้อ)
               </button>
             )}
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="space-y-1 text-xs font-medium text-slate-300">
-              <span>เวลาจำกัด (วินาที: 10–3600)</span>
+              <span>เวลาต่อข้อ (วินาที: 5–300)</span>
               <input
                 type="number"
-                min={10}
-                max={3600}
+                min={5}
+                max={300}
                 value={draftTime}
                 onChange={(e) => setDraftTime(e.target.value)}
                 className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-semibold text-white focus:border-sky-400 focus:outline-none"

@@ -13,6 +13,7 @@ import {
 import type { ChapterConfig, PlayerProgress } from '../types/game';
 import { isStageUnlocked } from '../engine/scoring';
 import {
+  getDefaultPerQuestionSec,
   getEffectiveStageConfig,
   resetStageSettings,
   updateStageSettings,
@@ -136,7 +137,7 @@ export const ChapterView: React.FC<ChapterViewProps> = ({
 
                     <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-400">
                       <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                      {effective.timeLimitSec} วินาที • {effective.questionCount} ข้อ
+                      {effective.timeLimitSec} วิ/ข้อ • {effective.questionCount} ข้อ
                       {hasCustom && (
                         <span className="ml-1 rounded-full bg-sky-500/20 px-2 py-0.5 text-[11px] font-semibold text-sky-300">
                           กำหนดเอง
@@ -210,24 +211,22 @@ export const ChapterView: React.FC<ChapterViewProps> = ({
                   {/* Action Button */}
                   {unlocked ? (
                     <div className="flex flex-wrap items-center gap-2">
-                      {progress.teacherMode && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (isEditing) {
-                              setEditingStageId(null);
-                            } else {
-                              setEditingStageId(stage.id);
-                              setDraftTime(String(effective.timeLimitSec));
-                              setDraftCount(String(effective.questionCount));
-                            }
-                          }}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-sky-400 hover:text-sky-300"
-                        >
-                          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                          ตั้งค่า
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isEditing) {
+                            setEditingStageId(null);
+                          } else {
+                            setEditingStageId(stage.id);
+                            setDraftTime(String(effective.timeLimitSec));
+                            setDraftCount(String(effective.questionCount));
+                          }
+                        }}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-sky-400 hover:text-sky-300"
+                      >
+                        <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                        ตั้งค่า
+                      </button>
                       <button
                         type="button"
                         onClick={() => onSelectStage(stage.id)}
@@ -295,17 +294,17 @@ export const ChapterView: React.FC<ChapterViewProps> = ({
                         className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-amber-300"
                       >
                         <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                        คืนค่าเริ่มต้น ({stage.timeLimitSec} วิ / {stage.questions.length} ข้อ)
+                        คืนค่าเริ่มต้น ({getDefaultPerQuestionSec(stage)} วิ/ข้อ / {stage.questions.length} ข้อ)
                       </button>
                     )}
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label className="space-y-1 text-xs text-slate-300">
-                      <span>เวลาจำกัด (วินาที: 10–3600)</span>
+                      <span>เวลาต่อข้อ (วินาที: 5–300)</span>
                       <input
                         type="number"
-                        min={10}
-                        max={3600}
+                        min={5}
+                        max={300}
                         value={draftTime}
                         onChange={(e) => setDraftTime(e.target.value)}
                         className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-semibold text-white focus:border-sky-400 focus:outline-none"

@@ -88,7 +88,7 @@ export function setTeacherMode(enabled: boolean): PlayerProgress {
 
 export function clampTimeLimit(seconds: number | undefined, fallback: number): number {
   if (typeof seconds !== 'number' || !Number.isFinite(seconds)) return fallback;
-  return Math.max(10, Math.min(3600, Math.round(seconds)));
+  return Math.max(5, Math.min(300, Math.round(seconds)));
 }
 
 export function clampQuestionCount(count: number | undefined, fallback: number): number {
@@ -96,13 +96,18 @@ export function clampQuestionCount(count: number | undefined, fallback: number):
   return Math.max(1, Math.min(30, Math.round(count)));
 }
 
+export function getDefaultPerQuestionSec(stage: Pick<StageConfig, 'isBoss'>): number {
+  return stage.isBoss ? 20 : 15;
+}
+
 export function getEffectiveStageConfig(
-  stage: Pick<StageConfig, 'id' | 'timeLimitSec' | 'questions'>,
+  stage: Pick<StageConfig, 'id' | 'isBoss' | 'questions'>,
   progress: PlayerProgress
 ): { timeLimitSec: number; questionCount: number } {
   const custom = progress.customSettings?.[stage.id];
+  const defaultSec = getDefaultPerQuestionSec(stage);
   return {
-    timeLimitSec: clampTimeLimit(custom?.timeLimitSec, stage.timeLimitSec),
+    timeLimitSec: clampTimeLimit(custom?.timeLimitSec, defaultSec),
     questionCount: clampQuestionCount(custom?.questionCount, stage.questions.length),
   };
 }
@@ -116,7 +121,7 @@ export function updateStageSettings(
   const next: StageCustomSettings = {
     timeLimitSec:
       settings.timeLimitSec !== undefined
-        ? clampTimeLimit(settings.timeLimitSec, 60)
+        ? clampTimeLimit(settings.timeLimitSec, 15)
         : prev.timeLimitSec,
     questionCount:
       settings.questionCount !== undefined

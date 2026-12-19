@@ -17,7 +17,7 @@ export const TimerBar: React.FC<TimerBarProps> = ({ timeLeft, totalTime }) => {
       <div className="flex items-center justify-between text-sm font-semibold">
         <span className="flex items-center gap-1.5 text-slate-200">
           <Clock className="h-4 w-4 text-amber-400" aria-hidden="true" />
-          เวลาที่เหลือ
+          เวลาข้อนี้
         </span>
         <span
           className={pct <= 20 ? 'font-bold text-rose-400 tabular-nums' : 'text-slate-100 tabular-nums'}
