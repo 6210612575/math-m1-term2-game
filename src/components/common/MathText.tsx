@@ -5,7 +5,7 @@ interface MathTextProps {
   className?: string;
 }
 
-const FRACTION_REGEX = /(\(?[a-zA-Z0-9ก-ฮ+\-]+\)?\s*\/\s*\(?[a-zA-Z0-9ก-ฮ+\-]+\)?)/g;
+const FRACTION_REGEX = /(\([^()]+\)\s*\/\s*\([^()]+\)|\([^()]+\)\s*\/\s*[a-zA-Z0-9ก-ฮ+\-]+|[a-zA-Z0-9ก-ฮ+\-]+\s*\/\s*\([^()]+\)|[a-zA-Z0-9ก-ฮ+\-]+\s*\/\s*[a-zA-Z0-9ก-ฮ+\-]+)/g;
 
 export const MathText: React.FC<MathTextProps> = ({ text, className }) => {
   const parts = text.split(FRACTION_REGEX);
@@ -13,7 +13,9 @@ export const MathText: React.FC<MathTextProps> = ({ text, className }) => {
   return (
     <span className={className}>
       {parts.map((part, idx) => {
-        const match = part.match(/^(\(?[a-zA-Z0-9ก-ฮ+\-]+\)?)\s*\/\s*(\(?[a-zA-Z0-9ก-ฮ+\-]+\)?)$/);
+        const match = part.match(
+          /^(\([^()]+\)|[a-zA-Z0-9ก-ฮ+\-]+)\s*\/\s*(\([^()]+\)|[a-zA-Z0-9ก-ฮ+\-]+)$/
+        );
         if (!match) {
           return <React.Fragment key={idx}>{part}</React.Fragment>;
         }
