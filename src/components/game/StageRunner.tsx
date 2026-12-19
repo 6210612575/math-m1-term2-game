@@ -60,6 +60,7 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
   const effective = getEffectiveStageConfig(stage, activeProgress);
   const isTeacherMode = Boolean(activeProgress.teacherMode);
   const isUnlimited = effective.unlimitedQuestions;
+  const highlightVariables = stage.chapterId === 'equations';
 
   const [phase, setPhase] = useState<Phase>(isTeacherMode ? 'briefing' : 'playing');
   const [activeQuestions, setActiveQuestions] = useState<Question[]>(() =>
@@ -278,6 +279,7 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
             key={question.id}
             question={question}
             disabled={isDisabled}
+            highlightVariables={highlightVariables}
             onAnswer={handleAnswer}
           />
         );
@@ -336,6 +338,7 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
           defaultTimeLimitSec={getDefaultPerQuestionSec(stage)}
           defaultQuestionCount={stage.questions.length}
           hasCustomSettings={Boolean(activeProgress.customSettings?.[stage.id])}
+          highlightVariables={highlightVariables}
           briefing={stage.briefing}
           onUpdateSettings={(nextTime, nextCount, nextUnlimited) => {
             const updated = updateStageSettings(stage.id, {
@@ -445,7 +448,10 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
                   : 'text-xl leading-relaxed sm:text-2xl'
               }`}
             >
-              <MathText text={currentQuestion.prompt} />
+              <MathText
+                text={currentQuestion.prompt}
+                highlightVariables={highlightVariables}
+              />
             </h2>
           </div>
           {renderMechanic(currentQuestion)}
@@ -476,7 +482,10 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
                   {feedback.isCorrect ? 'ถูกต้อง! ยอดเยี่ยม' : 'ยังไม่ถูก ลองดูเฉลยกัน'}
                 </p>
                 <p className="text-slate-200/90">
-                  <MathText text={feedback.explanation} />
+                  <MathText
+                    text={feedback.explanation}
+                    highlightVariables={highlightVariables}
+                  />
                 </p>
               </div>
             </div>

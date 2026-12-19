@@ -24,6 +24,7 @@ export interface QuickBriefingProps {
   defaultTimeLimitSec?: number;
   defaultQuestionCount?: number;
   hasCustomSettings?: boolean;
+  highlightVariables?: boolean;
   briefing: BriefingCard;
   onUpdateSettings?: (timeLimitSec: number, questionCount: number, unlimitedQuestions: boolean) => void;
   onResetSettings?: () => void;
@@ -41,6 +42,7 @@ export const QuickBriefing: React.FC<QuickBriefingProps> = ({
   defaultTimeLimitSec,
   defaultQuestionCount,
   hasCustomSettings = false,
+  highlightVariables = false,
   briefing,
   onUpdateSettings,
   onResetSettings,
@@ -206,7 +208,7 @@ export const QuickBriefing: React.FC<QuickBriefingProps> = ({
                 สูตร / หลักการสำคัญ
               </div>
               <p className="text-center text-lg font-bold text-white sm:text-xl">
-                <MathText text={briefing.formula} />
+                <MathText text={briefing.formula} highlightVariables={highlightVariables} />
               </p>
             </div>
           )}
@@ -225,7 +227,7 @@ export const QuickBriefing: React.FC<QuickBriefingProps> = ({
                     {index + 1}
                   </span>
                   <span>
-                    <MathText text={point} />
+                    <MathText text={point} highlightVariables={highlightVariables} />
                   </span>
                 </li>
               ))}
@@ -238,7 +240,7 @@ export const QuickBriefing: React.FC<QuickBriefingProps> = ({
               ตัวอย่างประกอบ
             </div>
             <p className="text-sm leading-relaxed text-emerald-100 sm:text-base">
-              <MathText text={briefing.example} />
+              <MathText text={briefing.example} highlightVariables={highlightVariables} />
             </p>
           </div>
         </div>

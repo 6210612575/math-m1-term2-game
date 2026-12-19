@@ -6,6 +6,7 @@ import { MathText } from '../common/MathText';
 export interface ChoiceMechanicProps {
   question: Question;
   disabled: boolean;
+  highlightVariables?: boolean;
   onAnswer: (isCorrect: boolean) => void;
 }
 
@@ -14,6 +15,7 @@ const CHOICE_LABELS = ['ก', 'ข', 'ค', 'ง', 'จ', 'ฉ'];
 export const ChoiceMechanic: React.FC<ChoiceMechanicProps> = ({
   question,
   disabled,
+  highlightVariables = false,
   onAnswer,
 }) => {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -71,7 +73,7 @@ export const ChoiceMechanic: React.FC<ChoiceMechanicProps> = ({
                 {label}
               </span>
               <span className="text-lg font-semibold leading-snug sm:text-xl">
-                <MathText text={option} />
+                <MathText text={option} highlightVariables={highlightVariables} />
               </span>
             </span>
 
