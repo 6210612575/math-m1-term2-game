@@ -102,12 +102,19 @@ export const StageResult: React.FC<StageResultProps> = ({
             })}
           </div>
 
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-950/80 px-4 py-1.5 text-sm font-medium text-slate-200">
-            <span>
-              ตอบถูก <strong className="text-white">{correctCount}</strong> / {totalQuestions} ข้อ
-            </span>
-            <span className="text-slate-600">•</span>
-            <span className="text-sky-300">{accuracyPct}%</span>
+          <div className="mb-5 grid w-full grid-cols-3 gap-2.5 text-center">
+            <div className="rounded-2xl border border-slate-800 bg-slate-950/75 px-3 py-3">
+              <p className="text-xs text-slate-400">ทำทั้งหมด</p>
+              <p className="mt-1 text-xl font-bold text-white tabular-nums">{totalQuestions} ข้อ</p>
+            </div>
+            <div className="rounded-2xl border border-slate-800 bg-slate-950/75 px-3 py-3">
+              <p className="text-xs text-slate-400">ตอบถูก</p>
+              <p className="mt-1 text-xl font-bold text-emerald-400 tabular-nums">{correctCount} ข้อ</p>
+            </div>
+            <div className="rounded-2xl border border-slate-800 bg-slate-950/75 px-3 py-3">
+              <p className="text-xs text-slate-400">ความถูกต้อง</p>
+              <p className="mt-1 text-xl font-bold text-sky-400 tabular-nums">{accuracyPct}%</p>
+            </div>
           </div>
         </div>
 
