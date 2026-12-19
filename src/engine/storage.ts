@@ -6,6 +6,7 @@ const DEFAULT_PROGRESS: PlayerProgress = {
   playerName: 'นักผจญภัย',
   stages: {},
   customSettings: {},
+  teacherMode: false,
 };
 
 export function loadProgress(): PlayerProgress {
@@ -31,6 +32,7 @@ export function loadProgress(): PlayerProgress {
         !Array.isArray(parsed.customSettings)
           ? parsed.customSettings
           : {},
+      teacherMode: Boolean(parsed.teacherMode),
     };
   } catch {
     return { ...DEFAULT_PROGRESS, stages: {}, customSettings: {} };
@@ -76,7 +78,12 @@ export function updatePlayerName(name: string): PlayerProgress {
 }
 
 export function resetProgress(): PlayerProgress {
-  return persist({ ...DEFAULT_PROGRESS, stages: {}, customSettings: {} });
+  return persist({ ...DEFAULT_PROGRESS, stages: {}, customSettings: {}, teacherMode: false });
+}
+
+export function setTeacherMode(enabled: boolean): PlayerProgress {
+  const current = loadProgress();
+  return persist({ ...current, teacherMode: enabled });
 }
 
 export function clampTimeLimit(seconds: number | undefined, fallback: number): number {

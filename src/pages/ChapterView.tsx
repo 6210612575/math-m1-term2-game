@@ -210,22 +210,24 @@ export const ChapterView: React.FC<ChapterViewProps> = ({
                   {/* Action Button */}
                   {unlocked ? (
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (isEditing) {
-                            setEditingStageId(null);
-                          } else {
-                            setEditingStageId(stage.id);
-                            setDraftTime(String(effective.timeLimitSec));
-                            setDraftCount(String(effective.questionCount));
-                          }
-                        }}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-sky-400 hover:text-sky-300"
-                      >
-                        <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                        ตั้งค่า
-                      </button>
+                      {progress.teacherMode && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isEditing) {
+                              setEditingStageId(null);
+                            } else {
+                              setEditingStageId(stage.id);
+                              setDraftTime(String(effective.timeLimitSec));
+                              setDraftCount(String(effective.questionCount));
+                            }
+                          }}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-sky-400 hover:text-sky-300"
+                        >
+                          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                          ตั้งค่า
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => onSelectStage(stage.id)}

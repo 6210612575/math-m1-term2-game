@@ -57,8 +57,9 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
 }) => {
   const activeProgress = progress ?? loadProgress();
   const effective = getEffectiveStageConfig(stage, activeProgress);
+  const isTeacherMode = Boolean(activeProgress.teacherMode);
 
-  const [phase, setPhase] = useState<Phase>('briefing');
+  const [phase, setPhase] = useState<Phase>(isTeacherMode ? 'briefing' : 'playing');
   const [activeQuestions, setActiveQuestions] = useState<Question[]>(() =>
     generateStageQuestions(stage.id, effective.questionCount, stage.questions)
   );
@@ -132,6 +133,14 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
     effective.timeLimitSec,
     handleTimeout
   );
+
+  useEffect(() => {
+    if (!isTeacherMode) {
+      start();
+    }
+    // Start immediately on mount in student mode
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const resetRunState = (nextTime = effective.timeLimitSec, nextCount = effective.questionCount) => {
     clearPendingTimeout();
@@ -308,7 +317,7 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
           totalQuestions={activeQuestions.length}
           timedOut={finalResult.timedOut}
           onRetry={handleRetry}
-          onReviewBriefing={handleReviewBriefing}
+          onReviewBriefing={isTeacherMode ? handleReviewBriefing : undefined}
           onBackToChapter={onExit}
         />
       </div>

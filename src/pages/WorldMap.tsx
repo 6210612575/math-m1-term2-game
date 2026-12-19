@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Check,
   Edit3,
+  GraduationCap,
   RotateCcw,
   Sparkles,
   Star,
@@ -14,6 +15,7 @@ import { CHAPTERS } from '../data/chapters';
 import {
   getTotalStars,
   resetProgress,
+  setTeacherMode,
   updatePlayerName,
 } from '../engine/storage';
 
@@ -32,7 +34,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   const [draftName, setDraftName] = useState(progress.playerName);
 
   const totalStars = getTotalStars(progress);
-  const maxTotalStars = CHAPTERS.length * 12;
+  const maxTotalStars = CHAPTERS.reduce((sum, ch) => sum + ch.stages.length * 3, 0);
+  const isTeacherMode = Boolean(progress.teacherMode);
 
   const handleStartEdit = () => {
     setDraftName(progress.playerName);
@@ -151,6 +154,20 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 {totalStars} / {maxTotalStars} ดาว
               </span>
             </div>
+
+            {/* Teacher Mode Toggle */}
+            <button
+              type="button"
+              onClick={() => onProgressUpdated(setTeacherMode(!isTeacherMode))}
+              className={`inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-sky-400 ${
+                isTeacherMode
+                  ? 'border-violet-400/50 bg-violet-500/20 text-violet-200 hover:bg-violet-500/30'
+                  : 'border-slate-700 bg-slate-950/80 text-slate-300 hover:border-slate-500 hover:text-white'
+              }`}
+            >
+              <GraduationCap className="h-4 w-4" aria-hidden="true" />
+              {isTeacherMode ? 'โหมดผู้สอน: เปิด' : 'โหมดผู้เรียน'}
+            </button>
 
             {/* Reset Progress */}
             <button

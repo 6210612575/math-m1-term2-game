@@ -104,4 +104,5 @@ export interface PlayerProgress {
   playerName: string;
   stages: Record<string, StageProgress>;
   customSettings?: Record<string, StageCustomSettings>;
+  teacherMode?: boolean;
 }

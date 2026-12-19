@@ -21,7 +21,7 @@ export interface StageResultProps {
   totalQuestions: number;
   timedOut: boolean;
   onRetry: () => void;
-  onReviewBriefing: () => void;
+  onReviewBriefing?: () => void;
   onBackToChapter: () => void;
 }
 
@@ -152,15 +152,17 @@ export const StageResult: React.FC<StageResultProps> = ({
             เล่นอีกครั้ง
           </button>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={onReviewBriefing}
-              className="flex items-center justify-center gap-2 rounded-2xl border border-slate-700 bg-slate-800/80 px-4 py-3 text-sm font-semibold text-slate-100 transition hover:border-slate-500 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"
-            >
-              <BookOpen className="h-4 w-4 text-indigo-400" aria-hidden="true" />
-              ทบทวนเนื้อหา
-            </button>
+          <div className={`grid grid-cols-1 gap-3 ${onReviewBriefing ? 'sm:grid-cols-2' : ''}`}>
+            {onReviewBriefing && (
+              <button
+                type="button"
+                onClick={onReviewBriefing}
+                className="flex items-center justify-center gap-2 rounded-2xl border border-slate-700 bg-slate-800/80 px-4 py-3 text-sm font-semibold text-slate-100 transition hover:border-slate-500 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-400"
+              >
+                <BookOpen className="h-4 w-4 text-indigo-400" aria-hidden="true" />
+                ทบทวนเนื้อหา
+              </button>
+            )}
 
             <button
               type="button"

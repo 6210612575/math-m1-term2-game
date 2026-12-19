@@ -275,7 +275,7 @@ function genEq5(id: string, index: number): Question {
     const { correctStr, distractors } = buildNumericChoices(ax, '', true);
     return buildChoiceQuestion(
       id,
-      `ข้อ ${index + 1}: จงหาค่า ${a}x เมื่อ x = ${x}`,
+      `${a}x เมื่อ x = ${x}`,
       correctStr,
       distractors,
       `แทนค่า x = ${x} จะได้ ${a}(${x}) = ${ax}`
@@ -294,7 +294,7 @@ function genEq5(id: string, index: number): Question {
   const { correctStr, distractors } = buildNumericChoices(ans, '', true);
   return buildChoiceQuestion(
     id,
-    `ข้อ ${index + 1} (ระดับยากขึ้น): จงหาค่า ${a}x ${expr} เมื่อ x = ${x}`,
+    `${a}x ${expr} เมื่อ x = ${x}`,
     correctStr,
     distractors,
     `แทนค่า x = ${x} ได้ ${a}(${x}) = ${ax} และ ${ruleHint} → ${ax} ${effectiveDelta >= 0 ? `+ ${effectiveDelta}` : `- ${Math.abs(effectiveDelta)}`} = ${ans}`
