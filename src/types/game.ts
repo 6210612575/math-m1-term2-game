@@ -95,7 +95,13 @@ export interface StageProgress {
   completed: boolean;
 }
 
+export interface StageCustomSettings {
+  timeLimitSec?: number;
+  questionCount?: number;
+}
+
 export interface PlayerProgress {
   playerName: string;
   stages: Record<string, StageProgress>;
+  customSettings?: Record<string, StageCustomSettings>;
 }

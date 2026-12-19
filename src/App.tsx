@@ -24,6 +24,7 @@ export const App: React.FC = () => {
             key={found.stage.id}
             stage={found.stage}
             chapterTitle={found.chapter.title}
+            progress={progress}
             onExit={() =>
               setView({ type: 'chapter', chapterId: found.chapter.id })
             }
@@ -45,6 +46,7 @@ export const App: React.FC = () => {
             onSelectStage={(stageId) =>
               setView({ type: 'stage', chapterId: chapter.id, stageId })
             }
+            onProgressUpdated={setProgress}
             onBack={() => setView({ type: 'world' })}
           />
         </div>

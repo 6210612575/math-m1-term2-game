@@ -1,5 +1,16 @@
-import React from 'react';
-import { ArrowLeft, BookOpen, Clock, Lightbulb, Play, Sparkles, Swords } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  BookOpen,
+  Clock,
+  Hash,
+  Lightbulb,
+  Play,
+  RotateCcw,
+  SlidersHorizontal,
+  Sparkles,
+  Swords,
+} from 'lucide-react';
 import type { BriefingCard } from '../../types/game';
 
 export interface QuickBriefingProps {
@@ -7,7 +18,13 @@ export interface QuickBriefingProps {
   isBoss: boolean;
   bossName?: string;
   timeLimitSec: number;
+  questionCount?: number;
+  defaultTimeLimitSec?: number;
+  defaultQuestionCount?: number;
+  hasCustomSettings?: boolean;
   briefing: BriefingCard;
+  onUpdateSettings?: (timeLimitSec: number, questionCount: number) => void;
+  onResetSettings?: () => void;
   onStart: () => void;
   onBack: () => void;
 }
@@ -17,10 +34,39 @@ export const QuickBriefing: React.FC<QuickBriefingProps> = ({
   isBoss,
   bossName,
   timeLimitSec,
+  questionCount = 5,
+  defaultTimeLimitSec,
+  defaultQuestionCount,
+  hasCustomSettings = false,
   briefing,
+  onUpdateSettings,
+  onResetSettings,
   onStart,
   onBack,
 }) => {
+  const [showSettings, setShowSettings] = useState(false);
+  const [draftTime, setDraftTime] = useState(String(timeLimitSec));
+  const [draftCount, setDraftCount] = useState(String(questionCount));
+
+  useEffect(() => {
+    setDraftTime(String(timeLimitSec));
+    setDraftCount(String(questionCount));
+  }, [timeLimitSec, questionCount]);
+
+  const handleApplySettings = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onUpdateSettings) return;
+    const parsedTime = Number(draftTime);
+    const parsedCount = Number(draftCount);
+    const nextTime = Number.isFinite(parsedTime)
+      ? Math.max(10, Math.min(3600, Math.round(parsedTime)))
+      : timeLimitSec;
+    const nextCount = Number.isFinite(parsedCount)
+      ? Math.max(1, Math.min(30, Math.round(parsedCount)))
+      : questionCount;
+    onUpdateSettings(nextTime, nextCount);
+    setShowSettings(false);
+  };
   return (
     <div className="mx-auto w-full max-w-2xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -33,11 +79,91 @@ export const QuickBriefing: React.FC<QuickBriefingProps> = ({
           กลับหน้าบทเรียน
         </button>
 
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1.5 text-sm font-semibold text-amber-300">
-          <Clock className="h-4 w-4" aria-hidden="true" />
-          <span>เวลาจำกัด {timeLimitSec} วินาที</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1.5 text-sm font-semibold text-amber-300 tabular-nums">
+            <Clock className="h-4 w-4" aria-hidden="true" />
+            <span>{timeLimitSec} วิ</span>
+            <span className="text-amber-500/50">•</span>
+            <Hash className="h-4 w-4" aria-hidden="true" />
+            <span>{questionCount} ข้อ</span>
+          </div>
+          {onUpdateSettings && (
+            <button
+              type="button"
+              onClick={() => setShowSettings((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-sky-400 hover:text-sky-300"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              ตั้งค่าเวลา/จำนวนข้อ
+            </button>
+          )}
         </div>
       </div>
+
+      {showSettings && onUpdateSettings && (
+        <form
+          onSubmit={handleApplySettings}
+          className="rounded-2xl border border-sky-500/30 bg-slate-900/95 p-4 shadow-xl space-y-3"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-bold text-sky-300">
+              ปรับแต่งด่านนี้ (สุ่มโจทย์ใหม่ทุกครั้งที่เล่น)
+            </span>
+            {hasCustomSettings && onResetSettings && (
+              <button
+                type="button"
+                onClick={() => {
+                  onResetSettings();
+                  setShowSettings(false);
+                }}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-amber-300"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                คืนค่าเริ่มต้น ({defaultTimeLimitSec ?? timeLimitSec} วิ / {defaultQuestionCount ?? questionCount} ข้อ)
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="space-y-1 text-xs font-medium text-slate-300">
+              <span>เวลาจำกัด (วินาที: 10–3600)</span>
+              <input
+                type="number"
+                min={10}
+                max={3600}
+                value={draftTime}
+                onChange={(e) => setDraftTime(e.target.value)}
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-semibold text-white focus:border-sky-400 focus:outline-none"
+              />
+            </label>
+            <label className="space-y-1 text-xs font-medium text-slate-300">
+              <span>จำนวนข้อที่สุ่ม (1–30 ข้อ)</span>
+              <input
+                type="number"
+                min={1}
+                max={30}
+                value={draftCount}
+                onChange={(e) => setDraftCount(e.target.value)}
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-semibold text-white focus:border-sky-400 focus:outline-none"
+              />
+            </label>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowSettings(false)}
+              className="rounded-xl border border-slate-700 px-3.5 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+            >
+              ยกเลิก
+            </button>
+            <button
+              type="submit"
+              className="rounded-xl bg-sky-500 px-4 py-1.5 text-xs font-bold text-slate-950 hover:bg-sky-400"
+            >
+              บันทึกการตั้งค่า
+            </button>
+          </div>
+        </form>
+      )}
 
       <section className="rounded-3xl border border-slate-800 bg-slate-900/95 p-5 shadow-2xl sm:p-7">
         <div className="mb-5 space-y-2 border-b border-slate-800 pb-5">

@@ -7,7 +7,14 @@ import {
   calculateStars,
   type ScoreBreakdown,
 } from '../../engine/scoring';
-import { saveStageResult } from '../../engine/storage';
+import {
+  getEffectiveStageConfig,
+  loadProgress,
+  resetStageSettings,
+  saveStageResult,
+  updateStageSettings,
+} from '../../engine/storage';
+import { generateStageQuestions } from '../../engine/questionGenerators';
 import { TimerBar } from './TimerBar';
 import { BossHpBar } from './BossHpBar';
 import { QuickBriefing } from './QuickBriefing';
@@ -21,6 +28,7 @@ import { ChartAnalysisMechanic } from '../mechanics/ChartAnalysisMechanic';
 export interface StageRunnerProps {
   stage: StageConfig;
   chapterTitle: string;
+  progress?: PlayerProgress;
   onExit: () => void;
   onProgressUpdated: (p: PlayerProgress) => void;
 }
@@ -42,10 +50,17 @@ interface FinalResultState {
 export const StageRunner: React.FC<StageRunnerProps> = ({
   stage,
   chapterTitle,
+  progress,
   onExit,
   onProgressUpdated,
 }) => {
+  const activeProgress = progress ?? loadProgress();
+  const effective = getEffectiveStageConfig(stage, activeProgress);
+
   const [phase, setPhase] = useState<Phase>('briefing');
+  const [activeQuestions, setActiveQuestions] = useState<Question[]>(() =>
+    generateStageQuestions(stage.id, effective.questionCount, stage.questions)
+  );
   const [questionIndex, setQuestionIndex] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [combo, setCombo] = useState(0);
@@ -79,7 +94,7 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
     finishedRef.current = true;
     clearPendingTimeout();
 
-    const totalQuestions = stage.questions.length;
+    const totalQuestions = activeQuestions.length;
     const stars = calculateStars(finalCorrect, totalQuestions, isTimedOut);
     const safeRemaining = isTimedOut ? 0 : Math.max(0, remainingSec);
     const score = calculateScore({
@@ -113,20 +128,21 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
   };
 
   const { timeLeft, start, pause, reset } = useCountdown(
-    stage.timeLimitSec,
+    effective.timeLimitSec,
     handleTimeout
   );
 
-  const resetRunState = () => {
+  const resetRunState = (nextTime = effective.timeLimitSec, nextCount = effective.questionCount) => {
     clearPendingTimeout();
     finishedRef.current = false;
+    setActiveQuestions(generateStageQuestions(stage.id, nextCount, stage.questions));
     setQuestionIndex(0);
     setCorrectCount(0);
     setCombo(0);
     setMaxCombo(0);
     setFeedback(null);
     setFinalResult(null);
-    reset(stage.timeLimitSec);
+    reset(nextTime);
   };
 
   const handleStart = () => {
@@ -159,7 +175,7 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
     onExit();
   };
 
-  const currentQuestion: Question | undefined = stage.questions[questionIndex];
+  const currentQuestion: Question | undefined = activeQuestions[questionIndex];
 
   const handleAnswer = (isCorrect: boolean) => {
     if (feedback !== null || finishedRef.current || !currentQuestion) return;
@@ -184,7 +200,7 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
       timeoutRef.current = null;
       setFeedback(null);
 
-      if (questionIndex + 1 >= stage.questions.length) {
+      if (questionIndex + 1 >= activeQuestions.length) {
         finishStage(nextCorrect, nextMaxCombo, false, capturedTimeLeft);
       } else {
         setQuestionIndex((prev) => prev + 1);
@@ -254,8 +270,25 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
           stageTitle={`ด่านที่ ${stage.stageNumber}: ${stage.title}`}
           isBoss={stage.isBoss}
           bossName={stage.bossName}
-          timeLimitSec={stage.timeLimitSec}
+          timeLimitSec={effective.timeLimitSec}
+          questionCount={effective.questionCount}
+          defaultTimeLimitSec={stage.timeLimitSec}
+          defaultQuestionCount={stage.questions.length}
+          hasCustomSettings={Boolean(activeProgress.customSettings?.[stage.id])}
           briefing={stage.briefing}
+          onUpdateSettings={(nextTime, nextCount) => {
+            const updated = updateStageSettings(stage.id, {
+              timeLimitSec: nextTime,
+              questionCount: nextCount,
+            });
+            onProgressUpdated(updated);
+            reset(nextTime);
+          }}
+          onResetSettings={() => {
+            const updated = resetStageSettings(stage.id);
+            onProgressUpdated(updated);
+            reset(stage.timeLimitSec);
+          }}
           onStart={handleStart}
           onBack={onExit}
         />
@@ -271,7 +304,7 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
           stars={finalResult.stars}
           score={finalResult.score}
           correctCount={finalResult.correctCount}
-          totalQuestions={stage.questions.length}
+          totalQuestions={activeQuestions.length}
           timedOut={finalResult.timedOut}
           onRetry={handleRetry}
           onReviewBriefing={handleReviewBriefing}
@@ -303,19 +336,19 @@ export const StageRunner: React.FC<StageRunnerProps> = ({
               </span>
             )}
             <span className="rounded-full border border-sky-500/30 bg-sky-500/15 px-3.5 py-1 text-sm font-bold text-sky-300 tabular-nums">
-              ข้อ {Math.min(questionIndex + 1, stage.questions.length)} /{' '}
-              {stage.questions.length}
+              ข้อ {Math.min(questionIndex + 1, activeQuestions.length)} /{' '}
+              {activeQuestions.length}
             </span>
           </div>
         </div>
 
-        <TimerBar timeLeft={timeLeft} totalTime={stage.timeLimitSec} />
+        <TimerBar timeLeft={timeLeft} totalTime={effective.timeLimitSec} />
 
         {stage.isBoss && (
           <BossHpBar
             bossName={stage.bossName ?? stage.title}
-            currentHp={Math.max(0, stage.questions.length - correctCount)}
-            maxHp={stage.questions.length}
+            currentHp={Math.max(0, activeQuestions.length - correctCount)}
+            maxHp={activeQuestions.length}
           />
         )}
       </header>

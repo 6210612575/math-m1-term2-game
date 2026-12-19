@@ -1,21 +1,28 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowLeft,
   Clock,
   Lock,
   Play,
   RotateCcw,
+  SlidersHorizontal,
   Star,
   Swords,
   Trophy,
 } from 'lucide-react';
 import type { ChapterConfig, PlayerProgress } from '../types/game';
 import { isStageUnlocked } from '../engine/scoring';
+import {
+  getEffectiveStageConfig,
+  resetStageSettings,
+  updateStageSettings,
+} from '../engine/storage';
 
 export interface ChapterViewProps {
   chapter: ChapterConfig;
   progress: PlayerProgress;
   onSelectStage: (stageId: string) => void;
+  onProgressUpdated: (p: PlayerProgress) => void;
   onBack: () => void;
 }
 
@@ -23,8 +30,13 @@ export const ChapterView: React.FC<ChapterViewProps> = ({
   chapter,
   progress,
   onSelectStage,
+  onProgressUpdated,
   onBack,
 }) => {
+  const [editingStageId, setEditingStageId] = useState<string | null>(null);
+  const [draftTime, setDraftTime] = useState('');
+  const [draftCount, setDraftCount] = useState('');
+
   const chapterStars = chapter.stages.reduce(
     (sum, stage) => sum + (progress.stages[stage.id]?.stars ?? 0),
     0
@@ -90,6 +102,9 @@ export const ChapterView: React.FC<ChapterViewProps> = ({
           const stageProgress = progress.stages[stage.id];
           const stars = stageProgress?.stars ?? 0;
           const completed = Boolean(stageProgress?.completed);
+          const effective = getEffectiveStageConfig(stage, progress);
+          const hasCustom = Boolean(progress.customSettings?.[stage.id]);
+          const isEditing = editingStageId === stage.id;
 
           return (
             <article
@@ -121,7 +136,12 @@ export const ChapterView: React.FC<ChapterViewProps> = ({
 
                     <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-400">
                       <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                      {stage.timeLimitSec} วินาที • {stage.questions.length} ข้อ
+                      {effective.timeLimitSec} วินาที • {effective.questionCount} ข้อ
+                      {hasCustom && (
+                        <span className="ml-1 rounded-full bg-sky-500/20 px-2 py-0.5 text-[11px] font-semibold text-sky-300">
+                          กำหนดเอง
+                        </span>
+                      )}
                     </span>
                   </div>
 
@@ -189,30 +209,48 @@ export const ChapterView: React.FC<ChapterViewProps> = ({
 
                   {/* Action Button */}
                   {unlocked ? (
-                    <button
-                      type="button"
-                      onClick={() => onSelectStage(stage.id)}
-                      className={`inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-bold transition focus:outline-none focus:ring-2 focus:ring-sky-400 ${
-                        completed
-                          ? 'border border-slate-700 bg-slate-800 text-slate-100 hover:border-slate-500 hover:bg-slate-700'
-                          : 'bg-sky-500 text-slate-950 hover:bg-sky-400'
-                      }`}
-                    >
-                      {completed ? (
-                        <>
-                          <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                          เล่นซ้ำ
-                        </>
-                      ) : (
-                        <>
-                          <Play
-                            className="h-4 w-4 fill-current"
-                            aria-hidden="true"
-                          />
-                          เริ่มด่าน
-                        </>
-                      )}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isEditing) {
+                            setEditingStageId(null);
+                          } else {
+                            setEditingStageId(stage.id);
+                            setDraftTime(String(effective.timeLimitSec));
+                            setDraftCount(String(effective.questionCount));
+                          }
+                        }}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-slate-300 transition hover:border-sky-400 hover:text-sky-300"
+                      >
+                        <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                        ตั้งค่า
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onSelectStage(stage.id)}
+                        className={`inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-bold transition focus:outline-none focus:ring-2 focus:ring-sky-400 ${
+                          completed
+                            ? 'border border-slate-700 bg-slate-800 text-slate-100 hover:border-slate-500 hover:bg-slate-700'
+                            : 'bg-sky-500 text-slate-950 hover:bg-sky-400'
+                        }`}
+                      >
+                        {completed ? (
+                          <>
+                            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                            เล่นซ้ำ
+                          </>
+                        ) : (
+                          <>
+                            <Play
+                              className="h-4 w-4 fill-current"
+                              aria-hidden="true"
+                            />
+                            เริ่มด่าน
+                          </>
+                        )}
+                      </button>
+                    </div>
                   ) : (
                     <button
                       type="button"
@@ -225,6 +263,81 @@ export const ChapterView: React.FC<ChapterViewProps> = ({
                   )}
                 </div>
               </div>
+
+              {unlocked && isEditing && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const t = Number(draftTime);
+                    const c = Number(draftCount);
+                    const updated = updateStageSettings(stage.id, {
+                      timeLimitSec: Number.isFinite(t) ? t : effective.timeLimitSec,
+                      questionCount: Number.isFinite(c) ? c : effective.questionCount,
+                    });
+                    onProgressUpdated(updated);
+                    setEditingStageId(null);
+                  }}
+                  className="mt-4 space-y-3 rounded-2xl border border-sky-500/30 bg-slate-950/80 p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-sky-300">
+                      ตั้งค่าเวลาและจำนวนข้อ (ด่านที่ {stage.stageNumber})
+                    </span>
+                    {hasCustom && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onProgressUpdated(resetStageSettings(stage.id));
+                          setEditingStageId(null);
+                        }}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-amber-300"
+                      >
+                        <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                        คืนค่าเริ่มต้น ({stage.timeLimitSec} วิ / {stage.questions.length} ข้อ)
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <label className="space-y-1 text-xs text-slate-300">
+                      <span>เวลาจำกัด (วินาที: 10–3600)</span>
+                      <input
+                        type="number"
+                        min={10}
+                        max={3600}
+                        value={draftTime}
+                        onChange={(e) => setDraftTime(e.target.value)}
+                        className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-semibold text-white focus:border-sky-400 focus:outline-none"
+                      />
+                    </label>
+                    <label className="space-y-1 text-xs text-slate-300">
+                      <span>จำนวนข้อที่สุ่ม (1–30 ข้อ)</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={30}
+                        value={draftCount}
+                        onChange={(e) => setDraftCount(e.target.value)}
+                        className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-semibold text-white focus:border-sky-400 focus:outline-none"
+                      />
+                    </label>
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditingStageId(null)}
+                      className="rounded-xl border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+                    >
+                      ยกเลิก
+                    </button>
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-sky-500 px-4 py-1.5 text-xs font-bold text-slate-950 hover:bg-sky-400"
+                    >
+                      บันทึก
+                    </button>
+                  </div>
+                </form>
+              )}
             </article>
           );
         })}
